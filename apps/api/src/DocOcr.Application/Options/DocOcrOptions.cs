@@ -7,7 +7,7 @@ public sealed class DocOcrOptions
     public const string SectionName = "DocOcr";
 
     public string StorageRoot { get; set; } = "/data/runtime-storage";
-    public string CorsAllowedOrigins { get; set; } = "http://127.0.0.1:3000,http://localhost:3000";
+    public string CorsAllowedOrigins { get; set; } = "http://127.0.0.1:3060,http://localhost:3060";
 
     // Local AI endpoints (Docker default targets host AI workers via host.docker.internal)
     public string LocalOcrBaseUrl { get; set; } = "http://host.docker.internal:8001";

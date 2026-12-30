@@ -187,11 +187,10 @@ if (-not $dockerCmd) {
 }
 
 # ------------------------------------------------------------------------------
-# 3. Required Local Ports Check (1433, 3000, 5000, 8001, 8080)
+# 3. Required Local Ports Check (3060, 5000, 8001, 8080; SQL Server external at clo.com:1433)
 # ------------------------------------------------------------------------------
 $requiredPorts = @(
-    @{ Port = 1433; Service = "SQL Server (Docker)" },
-    @{ Port = 3000; Service = "Next.js Web UI" },
+    @{ Port = 3060; Service = "Next.js Web UI" },
     @{ Port = 5000; Service = ".NET 10 Core API" },
     @{ Port = 8001; Service = "Local OCR Worker (openthaiocr 2.2.1)" },
     @{ Port = 8080; Service = "Local LLM Server (llama-server)" }

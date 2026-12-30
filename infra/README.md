@@ -8,11 +8,11 @@
 
 | Component | Runtime | Bind / Port | RAM Budget | หมายเหตุ |
 | :--- | :--- | :--- | :--- | :--- |
-| SQL Server 2022 | Docker (`doc-ocr-sqlserver`) | `127.0.0.1:1433` | Container `2,048 MB`, SQL `max server memory = 1,536 MB` | เปิดเฉพาะตอนพัฒนา/ทดสอบ; `docker compose stop` เพื่อคืน RAM ได้ทันทีโดยข้อมูลไม่หาย |
+| SQL Server | External LAN/Local Server (`clo.com`, optional Docker `--profile local-sqlserver`) | `clo.com:1433` | `0 MB` บนเครื่อง Dev (ถ้าใช้ Docker fallback: Container `2,048 MB`, SQL `1,536 MB`) | ค่าเริ่มต้นชี้ไปที่ `clo.com,1433` ใน `.env` ไม่ต้องสตาร์ต SQL Server ในเครื่อง |
 | Local OCR Worker | Host Python 3.12 (`uv`) + FastAPI + `openthaiocr 2.2.1` (OpenVINO `threads=4`) + `pypdfium2` | `127.0.0.1:8001` (`host.docker.internal:8001`) | `~115 MB` idle / `431 MB` peak | บังคับ single worker (`--workers 1` เท่านั้น) |
 | Local LLM Server | Host portable `llama-server` (`qwen2.5-3b-instruct-q4_k_m.gguf`) | `127.0.0.1:8080/v1` (`host.docker.internal:8080/v1`) | `0 MB` unloaded / `~3,396 MB` peak | ใช้ `-np 1 -c 4096 -t 4` และปิดตัวเองหลัง idle 60s เพื่อคืน ~3.4 GB RAM |
 | Core API (Phase 3) | `.NET 10` (`apps/api`, default via Docker `--profile dotnet-sdk`) | `127.0.0.1:5000` | `~150-250 MB` | ค่าเริ่มต้นใช้ `LOCAL_LLM_LIFECYCLE_MODE=External` เชื่อม host AI ผ่าน `host.docker.internal`; Host `.NET 10` รองรับ `ManagedOnDemand` |
-| Web UI (Phase 3) | Next.js (`apps/web`, Host Node.js 24 หรือ `--profile web`) | `127.0.0.1:3000` | `~250-400 MB` | ห้ามส่ง backend secret เข้า `NEXT_PUBLIC_*` (รองรับ `NEXT_PUBLIC_API_MODE=mock\|live`) |
+| Web UI (Phase 3) | Next.js (`apps/web`, Host Node.js 24 หรือ `--profile web`) | `127.0.0.1:3060` | `~250-400 MB` | ห้ามส่ง backend secret เข้า `NEXT_PUBLIC_*` (รองรับ `NEXT_PUBLIC_API_MODE=mock\|live`) |
 
 > **กฎคุม RAM:** ห้ามรัน OCR peak พร้อม LLM และห้ามปลดล็อก `max server memory` เกิน `1536 MB` บนเครื่อง 16 GB
 

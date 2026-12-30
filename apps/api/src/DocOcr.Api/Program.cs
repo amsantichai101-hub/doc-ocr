@@ -54,7 +54,7 @@ builder.Services.AddSingleton<IDocumentExtractionProvider, LocalCpuExtractionPro
 builder.Services.AddSingleton<IDocumentExtractionProvider, MockFoundryExtractionProvider>();
 
 var allowedOrigins = (builder.Configuration["CORS_ALLOWED_ORIGINS"]
-    ?? "http://127.0.0.1:3000,http://localhost:3000")
+    ?? "http://127.0.0.1:3060,http://localhost:3060")
     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
 builder.Services.AddCors(cors =>
