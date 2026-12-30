@@ -1,0 +1,3437 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocOCR Platform (MVP) · Interactive UX/UI Prototype</title>
+  <style>
+    :root {
+      --bg-canvas: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --bg-hover: #eef2ff;
+      --border-default: #cbd5e1;
+      --border-input: #94a3b8;
+      --border-subtle: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --brand: #1d4ed8;
+      --brand-hover: #1e40af;
+      --brand-soft: #eff6ff;
+      --brand-border: #bfdbfe;
+      --success: #047857;
+      --success-soft: #ecfdf5;
+      --success-border: #a7f3d0;
+      --warning: #b45309;
+      --warning-soft: #fffbeb;
+      --warning-border: #fde68a;
+      --danger: #be123c;
+      --danger-soft: #fff1f2;
+      --danger-border: #fecdd3;
+      --info: #6d28d9;
+      --info-soft: #f5f3ff;
+      --info-border: #ddd6fe;
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 10px;
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 10px 25px -5px rgba(15, 23, 42, 0.12), 0 8px 10px -6px rgba(15, 23, 42, 0.06);
+      --font-sans: "Noto Sans Thai", "Leelawadee UI", "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "JetBrains Mono", "Cascadia Mono", "Consolas", ui-monospace, SFMono-Regular, monospace;
+      --sidebar-w: 248px;
+      --topbar-h: 58px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--brand);
+      outline-offset: 2px;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* App Shell */
+    .app-shell {
+      display: grid;
+      grid-template-columns: var(--sidebar-w) 1fr;
+      grid-template-rows: var(--topbar-h) 1fr;
+      min-height: 100vh;
+    }
+
+    /* Topbar */
+    .topbar {
+      grid-column: 1 / -1;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: var(--topbar-h);
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 16px;
+    }
+
+    .topbar-left, .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .menu-toggle {
+      display: none;
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-default);
+      background: var(--bg-surface);
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--brand);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    .topbar-divider {
+      width: 1px;
+      height: 22px;
+      background: var(--border-subtle);
+    }
+
+    .select-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .select-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    select.ctrl, input.ctrl, textarea.ctrl {
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--border-input);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 13px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    textarea.ctrl {
+      height: auto;
+      padding: 8px 10px;
+      line-height: 1.5;
+    }
+
+    select.ctrl:disabled, input.ctrl:disabled, textarea.ctrl:disabled {
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      cursor: not-allowed;
+      border-color: var(--border-subtle);
+    }
+
+    select.role-select {
+      font-weight: 600;
+      padding-right: 26px;
+    }
+
+    .role-select.role-admin { background: var(--brand-soft); color: var(--brand); border-color: var(--brand-border); }
+    .role-select.role-operator { background: var(--success-soft); color: var(--success); border-color: var(--success-border); }
+    .role-select.role-viewer { background: var(--warning-soft); color: var(--warning); border-color: var(--warning-border); }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .status-pill:hover { background: var(--bg-hover); border-color: var(--brand-border); color: var(--brand); }
+    .status-pill.provider-local { background: var(--brand-soft); border-color: var(--brand-border); color: var(--brand); }
+    .status-pill.provider-mock { background: var(--info-soft); border-color: var(--info-border); color: var(--info); }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .dot-green { background: #10b981; }
+    .dot-amber { background: #f59e0b; }
+    .dot-red { background: #e11d48; }
+    .dot-blue { background: #2563eb; }
+    .dot-violet { background: #7c3aed; }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-subtle);
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      position: sticky;
+      top: var(--topbar-h);
+      height: calc(100vh - var(--topbar-h));
+      overflow-y: auto;
+    }
+
+    .nav-group-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      padding: 0 10px 6px;
+    }
+
+    .nav-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 10px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.12s, color 0.12s;
+    }
+
+    .nav-item:hover {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .nav-item.active {
+      background: var(--brand-soft);
+      color: var(--brand);
+      border-color: var(--brand-border);
+      font-weight: 600;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .nav-icon {
+      width: 18px;
+      text-align: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .nav-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+    }
+
+    .nav-item.active .nav-badge {
+      background: var(--brand);
+      color: #fff;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding: 10px;
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    /* Main Content */
+    .main {
+      padding: 20px 24px 40px;
+      min-width: 0;
+      max-width: 1480px;
+      width: 100%;
+    }
+
+    .page-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .page-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .page-subtitle {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    /* State Switcher Strip (for prototype testing) */
+    .proto-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      margin-bottom: 16px;
+      border-radius: var(--radius-md);
+      background: #f8fafc;
+      border: 1px dashed var(--border-input);
+      font-size: 12px;
+    }
+
+    .proto-strip-label {
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-right: 4px;
+    }
+
+    .chip-btn {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-default);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .chip-btn:hover { border-color: var(--brand); color: var(--brand); }
+    .chip-btn.active { background: var(--text-primary); color: #fff; border-color: var(--text-primary); }
+
+    /* Cards & Panels */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .card-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .card-desc {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .card-body { padding: 16px; }
+
+    /* Alerts */
+    .alert {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid;
+      font-size: 13px;
+      margin-bottom: 14px;
+    }
+
+    .alert-icon { font-size: 16px; line-height: 1.3; flex-shrink: 0; }
+    .alert-title { font-weight: 700; margin-bottom: 2px; }
+    .alert-danger { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger); }
+    .alert-warning { background: var(--warning-soft); border-color: var(--warning-border); color: var(--warning); }
+    .alert-info { background: var(--brand-soft); border-color: var(--brand-border); color: var(--brand); }
+    .alert-success { background: var(--success-soft); border-color: var(--success-border); color: var(--success); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-default);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.12s, border-color 0.12s, opacity 0.12s;
+    }
+
+    .btn:hover:not(:disabled) { background: var(--bg-subtle); }
+    .btn:disabled { opacity: 0.48; cursor: not-allowed; }
+    .btn-sm { height: 30px; padding: 0 10px; font-size: 12px; }
+    .btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--brand-hover); border-color: var(--brand-hover); }
+    .btn-success { background: var(--success); border-color: var(--success); color: #fff; }
+    .btn-success:hover:not(:disabled) { background: #065f46; }
+    .btn-danger-outline { color: var(--danger); border-color: var(--danger-border); background: var(--bg-surface); }
+    .btn-danger-outline:hover:not(:disabled) { background: var(--danger-soft); }
+    .btn-warning-outline { color: var(--warning); border-color: var(--warning-border); background: var(--warning-soft); }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .badge-neutral { background: var(--bg-subtle); color: var(--text-secondary); border-color: var(--border-subtle); }
+    .badge-blue { background: var(--brand-soft); color: var(--brand); border-color: var(--brand-border); }
+    .badge-green { background: var(--success-soft); color: var(--success); border-color: var(--success-border); }
+    .badge-amber { background: var(--warning-soft); color: var(--warning); border-color: var(--warning-border); }
+    .badge-red { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-border); }
+    .badge-violet { background: var(--info-soft); color: var(--info); border-color: var(--info-border); }
+
+    /* Grids */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .stack { display: flex; flex-direction: column; gap: 14px; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .row-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+
+    /* KPI Box */
+    .kpi {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+    }
+    .kpi-label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+    .kpi-value { font-size: 22px; font-weight: 700; margin-top: 4px; letter-spacing: -0.02em; }
+    .kpi-meta { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table.tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    table.tbl th {
+      text-align: left;
+      padding: 10px 12px;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 700;
+      border-bottom: 1px solid var(--border-subtle);
+      white-space: nowrap;
+    }
+    table.tbl td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: middle;
+    }
+    table.tbl tr:last-child td { border-bottom: none; }
+    table.tbl tr.row-diff { background: #fffbeb; }
+    table.tbl tr.row-error { background: #fff1f2; }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed var(--border-input);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      background: #f8fafc;
+      text-align: center;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .dropzone:hover { border-color: var(--brand); background: var(--brand-soft); }
+    .dropzone.disabled { opacity: 0.55; pointer-events: none; }
+
+    /* 2-Stage Pipeline */
+    .pipeline-box {
+      padding: 14px 16px;
+      border-radius: var(--radius-lg);
+      background: var(--brand-soft);
+      border: 1px solid var(--brand-border);
+    }
+    .stage-track {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .stage-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+    }
+    .progress-bar {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--border-subtle);
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--brand);
+      transition: width 0.25s ease;
+    }
+    .progress-fill.done { background: var(--success); }
+
+    /* Split View (Mode A) */
+    .split-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+      gap: 16px;
+      align-items: start;
+    }
+    .viewer-pane {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .viewer-toolbar {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 8px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .viewer-canvas {
+      height: 620px;
+      overflow: auto;
+      padding: 16px;
+      display: block;
+      background: repeating-linear-gradient(45deg, #f1f5f9, #f1f5f9 10px, #e9eff6 10px, #e9eff6 20px);
+    }
+    .doc-sheet {
+      width: fit-content;
+      margin: 0 auto;
+      transform-origin: top center;
+      transition: transform 0.15s ease;
+      box-shadow: var(--shadow-md);
+      border-radius: 4px;
+      background: #fff;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: inline-flex;
+      padding: 3px;
+      background: var(--bg-subtle);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      gap: 2px;
+    }
+    .tab-btn {
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-xs);
+    }
+
+    /* Form Fields */
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field.full { grid-column: 1 / -1; }
+    .field label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .req { color: var(--danger); font-weight: 700; }
+    .field input.is-invalid, .field select.is-invalid {
+      border-color: var(--danger);
+      background: var(--danger-soft);
+    }
+    .field-error {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--danger);
+    }
+    .field-hint {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    /* Provider Cards */
+    .provider-card {
+      border: 2px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      background: var(--bg-surface);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .provider-card.selected {
+      border-color: var(--brand);
+      background: #fafcff;
+    }
+    .provider-card.disabled-card {
+      cursor: default;
+    }
+
+    /* Audit Timeline */
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .timeline-item {
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+    }
+    .diff-chip-old {
+      background: var(--danger-soft);
+      color: var(--danger);
+      padding: 1px 6px;
+      border-radius: 4px;
+      text-decoration: line-through;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+    .diff-chip-new {
+      background: var(--success-soft);
+      color: var(--success);
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* Empty State & Skeleton */
+    .empty-state {
+      text-align: center;
+      padding: 40px 24px;
+      border: 1px dashed var(--border-input);
+      border-radius: var(--radius-lg);
+      background: var(--bg-surface);
+    }
+    .empty-icon {
+      width: 48px;
+      height: 48px;
+      margin: 0 auto 12px;
+      border-radius: 12px;
+      background: var(--brand-soft);
+      color: var(--brand);
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+    }
+
+    .skeleton {
+      background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.3s infinite;
+      border-radius: 6px;
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* Modal & Toast */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 80;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      background: var(--bg-surface);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+
+    .toast-region {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 380px;
+    }
+    .toast {
+      background: var(--text-primary);
+      color: #fff;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-md);
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .toast.toast-success { background: #065f46; }
+    .toast.toast-warning { background: #92400e; }
+    .toast.toast-danger { background: #9f1239; }
+
+    /* Mobile Review Tab Toggle */
+    .mobile-review-tabs { display: none; margin-bottom: 12px; }
+
+    /* Code/Pre */
+    pre.code-block {
+      margin: 0;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.55;
+      overflow: auto;
+      max-height: 460px;
+    }
+
+    /* Responsive */
+    @media (max-width: 1080px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .menu-toggle { display: inline-flex; }
+      .sidebar {
+        position: fixed;
+        left: -270px;
+        top: var(--topbar-h);
+        width: 260px;
+        z-index: 50;
+        transition: left 0.2s ease;
+        box-shadow: var(--shadow-md);
+      }
+      .sidebar.open { left: 0; }
+      .split-layout { grid-template-columns: 1fr; }
+      .mobile-review-tabs { display: flex; }
+      .viewer-pane.mobile-hidden, .review-form-pane.mobile-hidden { display: none; }
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      .topbar { padding: 0 10px; gap: 6px; }
+      .topbar-divider, .select-label, .hide-sm { display: none; }
+      .main { padding: 14px 12px 32px; }
+      .grid-2, .field-grid, .stage-track { grid-template-columns: 1fr; }
+      .timeline-item { grid-template-columns: 1fr; gap: 4px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Context Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" id="btnMenuToggle" aria-label="เปิดเมนูนำทาง">☰</button>
+        <div class="brand">
+          <div class="brand-mark">DX</div>
+          <span>DocOCR Platform <span style="font-weight:500;color:var(--text-muted);font-size:12px;">MVP</span></span>
+        </div>
+        <div class="topbar-divider"></div>
+        <div class="select-wrap">
+          <span class="select-label">Workspace</span>
+          <select id="workspaceSelect" class="ctrl" aria-label="เลือก Workspace">
+            <option value="ws-acc">ฝ่ายบัญชี (HQ)</option>
+            <option value="ws-proc">ฝ่ายจัดซื้อ (สาขา 2)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button id="pillProvider" class="status-pill provider-local hide-sm" title="คลิกเพื่อตั้งค่า Provider"></button>
+        <button id="pillQueue" class="status-pill hide-sm" title="คลิกเพื่อดูคิวงาน"></button>
+        <div class="select-wrap">
+          <span class="select-label">Role</span>
+          <select id="roleSelect" class="ctrl role-select role-admin" aria-label="สลับบทบาทผู้ใช้งาน">
+            <option value="admin">Workspace Admin (วิภา)</option>
+            <option value="operator">Operator / Reviewer (สมชาย)</option>
+            <option value="viewer">Viewer / Auditor (กานดา)</option>
+          </select>
+        </div>
+      </div>
+    </header>
+
+    <!-- Left Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="เมนูหลัก">
+      <div>
+        <div class="nav-group-title">ปฏิบัติการเอกสาร</div>
+        <button class="nav-item active" data-screen="queue">
+          <span class="nav-left"><span class="nav-icon">📥</span><span>อัปโหลดและคิวงาน</span></span>
+          <span class="nav-badge" id="navQueueBadge">3</span>
+        </button>
+        <button class="nav-item" data-screen="review">
+          <span class="nav-left"><span class="nav-icon">🧾</span><span>ตรวจและแก้ไข (Mode A)</span></span>
+          <span class="nav-badge" id="navReviewBadge">!</span>
+        </button>
+        <button class="nav-item" data-screen="compare">
+          <span class="nav-left"><span class="nav-icon">⚖️</span><span>เทียบผลข้ามรัน (Mode B)</span></span>
+          <span class="nav-badge">2</span>
+        </button>
+        <button class="nav-item" data-screen="history">
+          <span class="nav-left"><span class="nav-icon">🕒</span><span>ประวัติและ Audit</span></span>
+        </button>
+      </div>
+
+      <div>
+        <div class="nav-group-title">ตั้งค่า Workspace</div>
+        <button class="nav-item" data-screen="doc-types">
+          <span class="nav-left"><span class="nav-icon">🧩</span><span>ประเภทเอกสาร & ปลายทาง</span></span>
+          <span class="nav-badge" id="navLockTypes" style="display:none;">🔒</span>
+        </button>
+        <button class="nav-item" data-screen="providers">
+          <span class="nav-left"><span class="nav-icon">⚙️</span><span>ตั้งค่า Provider</span></span>
+          <span class="nav-badge" id="navLockProv" style="display:none;">🔒</span>
+        </button>
+      </div>
+
+      <div class="sidebar-footer">
+        <div style="font-weight:700;color:var(--text-primary);margin-bottom:4px;">Local CPU Guardrails</div>
+        <div>Single-Queue FIFO (1 งาน/ครั้ง)</div>
+        <div class="mono" style="margin-top:3px;font-size:11.5px;color:var(--text-muted);">OCR ~2.1s · LLM ~60-85s/หน้า</div>
+        <div class="mono" style="font-size:11.5px;color:var(--text-muted);">Max 20 MB · Local <= 5 หน้า</div>
+      </div>
+    </aside>
+
+    <!-- Main View Container -->
+    <main class="main" id="mainContent" tabindex="-1"></main>
+  </div>
+
+  <!-- Re-run Modal -->
+  <div class="modal-backdrop" id="rerunModal" role="dialog" aria-modal="true" aria-labelledby="rerunModalTitle">
+    <div class="modal">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title" id="rerunModalTitle">สั่งรันสกัดข้อมูลซ้ำ (Re-run)</h3>
+          <p class="card-desc">รันใหม่จะถูกเก็บแยกเป็น Run ใหม่ ไม่เขียนทับผลเดิม</p>
+        </div>
+        <button class="btn btn-sm" id="btnCloseRerun">✕</button>
+      </div>
+      <div class="card-body stack">
+        <div class="field">
+          <label for="rerunProvider">เลือก Provider สำหรับรันนี้</label>
+          <select id="rerunProvider" class="ctrl">
+            <option value="local">Local CPU (openthaiocr 2.2.1 + qwen2.5:3b)</option>
+            <option value="mock">Mock Foundry (OCR + Vision Interface)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="rerunMode">โหมดประมวลผล</label>
+          <select id="rerunMode" class="ctrl">
+            <option value="OCR">OCR (2-Stage Text -> JSON)</option>
+            <option value="Vision">Vision (Direct Image -> JSON)</option>
+          </select>
+        </div>
+        <div id="rerunGuardAlert" class="alert alert-danger" style="display:none;margin-bottom:0;">
+          <span class="alert-icon">⛔</span>
+          <div>
+            <div class="alert-title">Local CPU ไม่รองรับโหมด Vision (BR-09)</div>
+            <div>กรุณาเปลี่ยนโหมดเป็น OCR หรือเลือก Provider เป็น Mock Foundry</div>
+          </div>
+        </div>
+        <div class="row" style="justify-content:flex-end;margin-top:4px;">
+          <button class="btn" id="btnCancelRerun">ยกเลิก</button>
+          <button class="btn btn-primary" id="btnConfirmRerun">ยืนยันสั่ง Re-run</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Live Region -->
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+    /* =========================================================================
+       Interactive Prototype State Store (Single-File, Zero-Build)
+       ========================================================================= */
+    const state = {
+      workspace: "ws-acc",
+      role: "admin", // admin | operator | viewer
+      screen: "queue", // queue | review | compare | history | doc-types | providers
+      mobileReviewPane: "form", // viewer | form
+
+      // Screen 5: Provider Settings
+      provider: {
+        active: "local", // local | mock
+        testMode: "OCR", // OCR | Vision
+        localOcrModel: "openthaiocr 2.2.1 (OpenVINO, 4T)",
+        localLlmModel: "qwen2.5:3b-instruct-q4_k_m (ctx=4096, -np 1)",
+        mockLatency: "fast", // fast | normal
+        mockForceError: false,
+        connectionStatus: "idle", // idle | testing | ok | error
+        connectionDetails: null
+      },
+
+      // Screen 4: Document Types & Destination Builder
+      docTypesState: "normal", // normal | empty | conflict
+      selectedDocTypeId: "dt-tax",
+      docTypes: [
+        {
+          id: "dt-tax",
+          name: "ใบกำกับภาษี / ใบเสร็จรับเงิน",
+          version: 2,
+          defaultMode: "OCR",
+          status: "Active",
+          inUseCount: 14,
+          destDb: true,
+          destExcel: true,
+          excelTemplate: {
+            filename: "tax_invoice_template_v2.xlsx",
+            sizeKb: 42,
+            formulaCells: ["D15", "D16", "D17"]
+          },
+          fields: [
+            { key: "vendor_name", label: "ชื่อผู้ขาย", type: "string", required: true },
+            { key: "tax_id", label: "เลขประจำตัวผู้เสียภาษี", type: "string", required: true },
+            { key: "invoice_no", label: "เลขที่ใบกำกับภาษี", type: "string", required: true },
+            { key: "invoice_date", label: "วันที่ออกเอกสาร", type: "date", required: true },
+            { key: "is_vat_included", label: "รวม VAT 7%", type: "boolean", required: false },
+            { key: "total_amount", label: "ยอดรวมสุทธิ (บาท)", type: "number", required: true },
+            { key: "line_items", label: "รายการสินค้า/บริการ", type: "line_items", required: true }
+          ],
+          singleCellMap: [
+            { fieldKey: "vendor_name", cell: "B2" },
+            { fieldKey: "tax_id", cell: "B3" },
+            { fieldKey: "invoice_no", cell: "F2" },
+            { fieldKey: "invoice_date", cell: "F3" },
+            { fieldKey: "total_amount", cell: "F18" }
+          ],
+          rowRepeatMap: {
+            fieldKey: "line_items",
+            range: "A10:D10",
+            columns: "A=description, B=qty, C=unit_price, D=line_total"
+          }
+        },
+        {
+          id: "dt-card",
+          name: "นามบัตรคู่ค้า (Business Card)",
+          version: 1,
+          defaultMode: "Vision",
+          status: "Active",
+          inUseCount: 5,
+          destDb: true,
+          destExcel: false,
+          excelTemplate: null,
+          fields: [
+            { key: "full_name", label: "ชื่อ-นามสกุล", type: "string", required: true },
+            { key: "company", label: "บริษัท", type: "string", required: true },
+            { key: "phone", label: "เบอร์โทรศัพท์", type: "string", required: false },
+            { key: "email", label: "อีเมล", type: "string", required: true }
+          ],
+          singleCellMap: [],
+          rowRepeatMap: null
+        },
+        {
+          id: "dt-old",
+          name: "ใบรับของแบบเก่า (2025)",
+          version: 1,
+          defaultMode: "OCR",
+          status: "Archived",
+          inUseCount: 28,
+          destDb: true,
+          destExcel: false,
+          excelTemplate: null,
+          fields: [
+            { key: "po_no", label: "เลขที่ใบสั่งซื้อ", type: "string", required: true }
+          ],
+          singleCellMap: [],
+          rowRepeatMap: null
+        }
+      ],
+
+      // Screen 1: Upload & Queue
+      queueViewState: "normal", // normal | loading
+      uploadForm: {
+        docTypeId: "dt-tax",
+        mode: "OCR",
+        selectedFile: { name: "INV-2026-0891.pdf", pages: 2, sizeMb: 1.8, ext: "PDF" }
+      },
+      jobs: [
+        {
+          id: "DOC-0894",
+          filename: "INV-SiamTech-2026-0894.pdf",
+          docType: "ใบกำกับภาษี / ใบเสร็จรับเงิน",
+          pages: 2,
+          provider: "local",
+          mode: "OCR",
+          status: "Processing",
+          stage: 2, // 1=OCR, 2=LLM
+          ocrSec: 4.1,
+          elapsedSec: 48,
+          estSec: 82,
+          ownerRole: "operator",
+          ownerName: "สมชาย (Operator)",
+          createdAt: "09:12:04"
+        },
+        {
+          id: "DOC-0895",
+          filename: "Receipt-OfficeMate-3p.pdf",
+          docType: "ใบกำกับภาษี / ใบเสร็จรับเงิน",
+          pages: 3,
+          provider: "local",
+          mode: "OCR",
+          status: "Queued",
+          queuePos: 1,
+          estWaitSec: 120,
+          ownerRole: "operator",
+          ownerName: "สมชาย (Operator)",
+          createdAt: "09:12:41"
+        },
+        {
+          id: "DOC-0896",
+          filename: "TaxInv-CloudHost-1p.png",
+          docType: "ใบกำกับภาษี / ใบเสร็จรับเงิน",
+          pages: 1,
+          provider: "local",
+          mode: "OCR",
+          status: "Queued",
+          queuePos: 2,
+          estWaitSec: 260,
+          ownerRole: "admin",
+          ownerName: "วิภา (Admin)",
+          createdAt: "09:13:02"
+        },
+        {
+          id: "DOC-0892",
+          filename: "Scan-Blurry-5p.pdf",
+          docType: "ใบกำกับภาษี / ใบเสร็จรับเงิน",
+          pages: 5,
+          provider: "local",
+          mode: "OCR",
+          status: "Failed",
+          errorReason: "LLM Timeout (> 180s/หน้า) · คืน Slot คิวแล้ว",
+          ownerRole: "operator",
+          ownerName: "สมชาย (Operator)",
+          createdAt: "08:55:19"
+        },
+        {
+          id: "DOC-0891",
+          filename: "INV-2026-0891.pdf",
+          docType: "ใบกำกับภาษี / ใบเสร็จรับเงิน",
+          pages: 2,
+          provider: "local",
+          mode: "OCR",
+          status: "Needs Review",
+          runsCount: 3,
+          ownerRole: "operator",
+          ownerName: "สมชาย (Operator)",
+          createdAt: "08:42:10"
+        },
+        {
+          id: "DOC-0888",
+          filename: "INV-2026-0888.pdf",
+          docType: "ใบกำกับภาษี / ใบเสร็จรับเงิน",
+          pages: 1,
+          provider: "mock",
+          mode: "Vision",
+          status: "Approved",
+          runsCount: 2,
+          ownerRole: "admin",
+          ownerName: "วิภา (Admin)",
+          createdAt: "08:15:30"
+        }
+      ],
+
+      // Screen 2: Split-View Review & Edit (Mode A)
+      review: {
+        docId: "DOC-0891",
+        filename: "INV-2026-0891.pdf",
+        scenario: "review_errors", // review_errors | parse_error | approved | stale_export
+        rightTab: "form", // form | json | raw
+        page: 1,
+        totalPages: 2,
+        zoom: 100,
+        focusedField: null,
+        status: "Needs Review",
+        revision: 1,
+        dbSavedRev: null,
+        excelExportedRev: null,
+        staleExcel: false,
+        parseError: false,
+        activeRunId: "RUN-002",
+        rawOutput: `{
+  "vendor_name": "บริษัท สยาม เทค โซลูชัน จำกัด",
+  "tax_id": "0105561098421",
+  "invoice_no": "INV-2026-0891",
+  "invoice_date": "2026-12-28",
+  "total_amount": "48,150.00 บาท"  // <-- JSON truncated by max_tokens
+  "line_items": [ {"description": "ค่าบริการคลาวด์รายปี", "qty": 1, "unit_price": 30000 `,
+        fields: {
+          vendor_name: "บริษัท สยาม เทค โซลูชัน จำกัด",
+          tax_id: "",
+          invoice_no: "INV-2026-0891",
+          invoice_date: "2026-12-28",
+          is_vat_included: true,
+          total_amount: "48,150 บาท",
+          line_items: [
+            { description: "ค่าบริการระบบคลาวด์รายปี", qty: 1, unit_price: 30000, line_total: 30000 },
+            { description: "ค่าติดตั้งและอบรมผู้ใช้งาน", qty: 2, unit_price: 7500, line_total: 15000 }
+          ]
+        }
+      },
+
+      // Screen 3: Cross-Run / Cross-Model Compare (Mode B)
+      compare: {
+        emptyScenario: false,
+        runAId: "RUN-002",
+        runBId: "RUN-003",
+        diffOnly: true,
+        picks: {
+          vendor_name: "A",
+          tax_id: "B",
+          invoice_no: "A",
+          invoice_date: "B",
+          is_vat_included: "A",
+          total_amount: "B"
+        },
+        customValues: {},
+        runs: [
+          {
+            id: "RUN-001",
+            label: "Run #1 · Local CPU (Parse Error)",
+            provider: "Local CPU",
+            model: "openthaiocr 2.2.1 + qwen2.5:3b",
+            mode: "OCR",
+            duration: "84.6 s",
+            status: "Parse Error",
+            timestamp: "2026-12-30 08:42:10",
+            data: {
+              vendor_name: "บริษัท สยาม เทค โซลูชัน จำกัด",
+              tax_id: "",
+              invoice_no: "INV-2026-0891",
+              invoice_date: "28/12/2569",
+              is_vat_included: true,
+              total_amount: "48,150 บาท"
+            }
+          },
+          {
+            id: "RUN-002",
+            label: "Run #2 · Local CPU (OCR)",
+            provider: "Local CPU",
+            model: "openthaiocr 2.2.1 + qwen2.5:3b",
+            mode: "OCR",
+            duration: "81.4 s",
+            status: "Needs Review",
+            timestamp: "2026-12-30 08:48:22",
+            data: {
+              vendor_name: "บริษัท สยาม เทค โซลูชัน จำกัด",
+              tax_id: "010556109842I",
+              invoice_no: "INV-2026-0891",
+              invoice_date: "2026-12-28",
+              is_vat_included: true,
+              total_amount: "48150"
+            }
+          },
+          {
+            id: "RUN-003",
+            label: "Run #3 · Mock Foundry (Vision)",
+            provider: "Mock Foundry",
+            model: "foundry-vision-mock-v1",
+            mode: "Vision",
+            duration: "3.8 s",
+            status: "Needs Review",
+            timestamp: "2026-12-30 08:51:09",
+            data: {
+              vendor_name: "บริษัท สยาม เทค โซลูชัน จำกัด",
+              tax_id: "0105561098421",
+              invoice_no: "INV-2026-0891",
+              invoice_date: "2026-12-28",
+              is_vat_included: true,
+              total_amount: "48150.00"
+            }
+          }
+        ]
+      },
+
+      // Screen 6: History & Append-only Audit Trail
+      historyTab: "audit", // audit | runs | exports
+      historyFilter: "all",
+      historyQuery: "",
+      auditEvents: [
+        {
+          id: "AUD-108",
+          time: "09:05:12",
+          date: "2026-12-30",
+          category: "export",
+          event: "excel_exported",
+          title: "Export Excel (.xlsx) สำเร็จ",
+          docId: "DOC-0888",
+          actor: "วิภา",
+          role: "Workspace Admin",
+          detail: "สร้างไฟล์ INV-2026-0888_rev1.xlsx จากเทมเพลต tax_invoice_template_v2.xlsx (คงสูตร D15:D17)"
+        },
+        {
+          id: "AUD-107",
+          time: "09:04:40",
+          date: "2026-12-30",
+          category: "export",
+          event: "json_db_saved",
+          title: "บันทึก Dynamic JSON ลง SQL Server",
+          docId: "DOC-0888",
+          actor: "วิภา",
+          role: "Workspace Admin",
+          detail: "DocumentType v2 · Run RUN-010 · Revision 1 (Approved)"
+        },
+        {
+          id: "AUD-106",
+          time: "08:53:18",
+          date: "2026-12-30",
+          category: "edit",
+          event: "field_edited",
+          title: "แก้ไขค่าฟิลด์ในหน้า Review (Mode A)",
+          docId: "DOC-0891",
+          actor: "สมชาย",
+          role: "Operator / Reviewer",
+          diff: { field: "invoice_date", oldVal: "28/12/2569", newVal: "2026-12-28" }
+        },
+        {
+          id: "AUD-105",
+          time: "08:51:09",
+          date: "2026-12-30",
+          category: "run",
+          event: "job_completed",
+          title: "รันสกัดข้อมูลเสร็จสิ้น (RUN-003)",
+          docId: "DOC-0891",
+          actor: "สมชาย",
+          role: "Operator / Reviewer",
+          detail: "Mock Foundry · Vision · ใช้เวลา 3.8 วินาที"
+        },
+        {
+          id: "AUD-104",
+          time: "08:48:22",
+          date: "2026-12-30",
+          category: "run",
+          event: "job_completed",
+          title: "รันสกัดข้อมูลเสร็จสิ้น (RUN-002)",
+          docId: "DOC-0891",
+          actor: "สมชาย",
+          role: "Operator / Reviewer",
+          detail: "Local CPU (openthaiocr 2.2.1 + qwen2.5:3b) · OCR · ใช้เวลา 81.4 วินาที"
+        },
+        {
+          id: "AUD-103",
+          time: "08:30:00",
+          date: "2026-12-30",
+          category: "provider",
+          event: "provider_switched",
+          title: "ตั้งค่า Provider ประจำ Workspace",
+          docId: "-",
+          actor: "วิภา",
+          role: "Workspace Admin",
+          detail: "ตั้งค่าหลักเป็น Local CPU (Single-Queue FIFO, OpenVINO 4T, ctx=4096)"
+        }
+      ]
+    };
+
+    /* =========================================================================
+       Permission & Helper Utilities
+       ========================================================================= */
+    const ROLE_META = {
+      admin: { label: "Workspace Admin", user: "วิภา", cls: "role-admin" },
+      operator: { label: "Operator / Reviewer", user: "สมชาย", cls: "role-operator" },
+      viewer: { label: "Viewer / Auditor", user: "กานดา", cls: "role-viewer" }
+    };
+
+    function canAdmin() { return state.role === "admin"; }
+    function canOperate() { return state.role === "admin" || state.role === "operator"; }
+
+    function nowTimeStr() {
+      const d = new Date();
+      return d.toTimeString().slice(0, 8);
+    }
+
+    function addAuditEvent(evt) {
+      state.auditEvents.unshift({
+        id: "AUD-" + (109 + state.auditEvents.length),
+        time: nowTimeStr(),
+        date: "2026-12-30",
+        actor: ROLE_META[state.role].user,
+        role: ROLE_META[state.role].label,
+        ...evt
+      });
+    }
+
+    function showToast(msg, type = "info") {
+      const region = document.getElementById("toastRegion");
+      const el = document.createElement("div");
+      el.className = "toast" + (type !== "info" ? " toast-" + type : "");
+      const icon = type === "success" ? "✓" : type === "warning" ? "⚠" : type === "danger" ? "✕" : "ℹ";
+      el.innerHTML = `<strong>${icon}</strong><span>${escapeHtml(msg)}</span>`;
+      region.appendChild(el);
+      setTimeout(() => el.remove(), 3600);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function getValidationErrors(fields) {
+      const errs = {};
+      if (!fields.vendor_name || !fields.vendor_name.trim()) {
+        errs.vendor_name = "จำเป็นต้องระบุชื่อผู้ขาย (Required)";
+      }
+      if (!fields.tax_id || !fields.tax_id.trim()) {
+        errs.tax_id = "จำเป็นต้องระบุเลขประจำตัวผู้เสียภาษี (Required)";
+      } else if (!/^\d{13}$/.test(fields.tax_id.trim())) {
+        errs.tax_id = "ต้องเป็นตัวเลข 13 หลักเท่านั้น (พบตัวอักษรหรือความยาวไม่ตรง)";
+      }
+      if (!fields.invoice_no || !fields.invoice_no.trim()) {
+        errs.invoice_no = "จำเป็นต้องระบุเลขที่ใบกำกับภาษี (Required)";
+      }
+      if (!fields.invoice_date || !/^\d{4}-\d{2}-\d{2}$/.test(fields.invoice_date.trim())) {
+        errs.invoice_date = "รูปแบบวันที่ไม่ถูกต้อง (ต้องเป็น YYYY-MM-DD)";
+      }
+      const numVal = Number(fields.total_amount);
+      if (fields.total_amount === "" || fields.total_amount === null || Number.isNaN(numVal)) {
+        errs.total_amount = "ชนิดข้อมูลไม่ถูกต้อง (ต้องเป็นตัวเลขล้วน เช่น 48150.00)";
+      }
+      if (!fields.line_items || fields.line_items.length === 0) {
+        errs.line_items = "ต้องมีรายการสินค้าอย่างน้อย 1 รายการ";
+      }
+      return errs;
+    }
+
+    function validateExcelMappings(dt) {
+      const errors = [];
+      const seenCells = new Map();
+      const cellRegex = /^[A-Z]{1,3}[1-9][0-9]*$/;
+      const rangeRegex = /^[A-Z]{1,3}[1-9][0-9]*:[A-Z]{1,3}[1-9][0-9]*$/;
+      const validKeys = new Set(dt.fields.map(f => f.key));
+      const formulaSet = new Set(dt.excelTemplate ? dt.excelTemplate.formulaCells : []);
+
+      // Check duplicate field keys in schema
+      const keyCounts = {};
+      dt.fields.forEach(f => { keyCounts[f.key] = (keyCounts[f.key] || 0) + 1; });
+      Object.entries(keyCounts).forEach(([k, c]) => {
+        if (c > 1) errors.push(`Field key "${k}" ซ้ำกันใน Schema (BR-03)`);
+      });
+
+      if (!dt.destDb && !dt.destExcel) {
+        errors.push("ต้องเลือกปลายทางอย่างน้อย 1 แบบระหว่าง Dynamic JSON DB หรือ Excel Template (BR-05)");
+      }
+
+      if (dt.destExcel) {
+        dt.singleCellMap.forEach((m, idx) => {
+          const cell = (m.cell || "").trim().toUpperCase();
+          if (!validKeys.has(m.fieldKey)) {
+            errors.push(`แถวที่ ${idx + 1}: ฟิลด์ "${m.fieldKey}" ไม่มีอยู่ใน Schema ปัจจุบัน`);
+          }
+          if (!cellRegex.test(cell)) {
+            errors.push(`แถวที่ ${idx + 1}: ตำแหน่ง Cell "${m.cell}" ไม่ถูกต้อง (ตัวอย่าง: B2)`);
+          } else {
+            if (seenCells.has(cell)) {
+              errors.push(`Cell ชนกัน: ตำแหน่ง "${cell}" ถูกผูกซ้ำระหว่าง "${seenCells.get(cell)}" และ "${m.fieldKey}" (BR-07)`);
+            } else {
+              seenCells.set(cell, m.fieldKey);
+            }
+            if (formulaSet.has(cell)) {
+              errors.push(`ห้ามเขียนทับ Cell สูตร: ตำแหน่ง "${cell}" มีสูตรเดิมอยู่ในเทมเพลต (BR-07)`);
+            }
+          }
+        });
+
+        if (dt.rowRepeatMap) {
+          const r = (dt.rowRepeatMap.range || "").trim().toUpperCase();
+          if (!rangeRegex.test(r)) {
+            errors.push(`Row-repeat range "${dt.rowRepeatMap.range}" ไม่ถูกต้อง (ตัวอย่าง: A10:D10)`);
+          }
+        }
+      }
+      return errors;
+    }
+
+    /* =========================================================================
+       Shell Chrome Updater
+       ========================================================================= */
+    function updateChrome() {
+      const roleSelect = document.getElementById("roleSelect");
+      roleSelect.value = state.role;
+      roleSelect.className = "ctrl role-select " + ROLE_META[state.role].cls;
+
+      const pillProv = document.getElementById("pillProvider");
+      if (state.provider.active === "local") {
+        pillProv.className = "status-pill provider-local hide-sm";
+        pillProv.innerHTML = `<span class="dot dot-blue"></span>Local CPU · 2-Stage OCR`;
+      } else {
+        pillProv.className = "status-pill provider-mock hide-sm";
+        pillProv.innerHTML = `<span class="dot dot-violet"></span>Mock Foundry · OCR + Vision`;
+      }
+
+      const activeCount = state.jobs.filter(j => j.status === "Processing").length;
+      const queuedCount = state.jobs.filter(j => j.status === "Queued").length;
+      const pillQueue = document.getElementById("pillQueue");
+      pillQueue.innerHTML = `<span class="dot ${activeCount ? "dot-amber" : "dot-green"}"></span>กำลังทำ ${activeCount} · รอคิว ${queuedCount}`;
+      document.getElementById("navQueueBadge").textContent = activeCount + queuedCount;
+
+      const errs = getValidationErrors(state.review.fields);
+      const revBadge = document.getElementById("navReviewBadge");
+      const errCount = Object.keys(errs).length;
+      if (state.review.parseError) {
+        revBadge.textContent = "Parse";
+        revBadge.style.display = "inline-block";
+      } else if (errCount > 0) {
+        revBadge.textContent = errCount;
+        revBadge.style.display = "inline-block";
+      } else if (state.review.staleExcel) {
+        revBadge.textContent = "⚠";
+        revBadge.style.display = "inline-block";
+      } else {
+        revBadge.style.display = "none";
+      }
+
+      // Sidebar active & lock icons
+      document.querySelectorAll(".nav-item").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.screen === state.screen);
+      });
+      const showLock = !canAdmin();
+      document.getElementById("navLockTypes").style.display = showLock ? "inline-block" : "none";
+      document.getElementById("navLockProv").style.display = showLock ? "inline-block" : "none";
+    }
+
+    function navigate(screen) {
+      state.screen = screen;
+      document.getElementById("sidebar").classList.remove("open");
+      render();
+      document.getElementById("mainContent").focus();
+    }
+
+    /* =========================================================================
+       Screen Renderers
+       ========================================================================= */
+    function render() {
+      updateChrome();
+      const main = document.getElementById("mainContent");
+      switch (state.screen) {
+        case "queue": main.innerHTML = renderQueueScreen(); bindQueueEvents(); break;
+        case "review": main.innerHTML = renderReviewScreen(); bindReviewEvents(); break;
+        case "compare": main.innerHTML = renderCompareScreen(); bindCompareEvents(); break;
+        case "history": main.innerHTML = renderHistoryScreen(); bindHistoryEvents(); break;
+        case "doc-types": main.innerHTML = renderDocTypesScreen(); bindDocTypesEvents(); break;
+        case "providers": main.innerHTML = renderProvidersScreen(); bindProvidersEvents(); break;
+      }
+    }
+
+    /* -------------------------------------------------------------------------
+       SCREEN 1: Upload & Queue Dashboard
+       ------------------------------------------------------------------------- */
+    function renderQueueScreen() {
+      const noDocTypes = state.docTypesState === "empty";
+      const isLoading = state.queueViewState === "loading";
+      const activeTypes = state.docTypes.filter(d => d.status === "Active");
+      const selFile = state.uploadForm.selectedFile;
+      const isLocal = state.provider.active === "local";
+
+      // Upload guard validations
+      const uploadErrors = [];
+      if (selFile.sizeMb > 20) {
+        uploadErrors.push(`ขนาดไฟล์ ${selFile.sizeMb} MB เกินขีดจำกัด 20 MB/ไฟล์ (BR-11)`);
+      }
+      if (isLocal && selFile.ext === "PDF" && selFile.pages > 5) {
+        uploadErrors.push(`ไฟล์มี ${selFile.pages} หน้า เกินขีดจำกัด Local CPU สูงสุด 5 หน้า/ไฟล์ (BR-11) กรุณาลดจำนวนหน้าหรือสลับเป็น Mock Foundry`);
+      }
+      if (isLocal && state.uploadForm.mode === "Vision") {
+        uploadErrors.push(`Workspace ปัจจุบันใช้ Local CPU ซึ่งไม่รองรับโหมด Vision (BR-09) กรุณาเลือกโหมด OCR หรือสลับเป็น Mock Foundry`);
+      }
+
+      const processingJob = state.jobs.find(j => j.status === "Processing");
+      const queuedJobs = state.jobs.filter(j => j.status === "Queued");
+      const failedCount = state.jobs.filter(j => j.status === "Failed").length;
+      const reviewCount = state.jobs.filter(j => j.status === "Needs Review").length;
+
+      return `
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">อัปโหลดเอกสารและคิวประมวลผล</h1>
+            <p class="page-subtitle">จัดการการอัปโหลดและติดตามคิวเดี่ยว Local CPU (FIFO) หรือคิวแยกของ Mock Foundry</p>
+          </div>
+          <div class="row">
+            <span class="badge ${isLocal ? "badge-blue" : "badge-violet"}">${isLocal ? "Local CPU · Concurrency = 1" : "Mock Foundry · Independent Queue"}</span>
+          </div>
+        </div>
+
+        <div class="proto-strip" role="region" aria-label="ตัวสลับสถานะจำลอง">
+          <span class="proto-strip-label">สลับ State ทดสอบ:</span>
+          <button class="chip-btn ${!noDocTypes && !isLoading ? "active" : ""}" data-qstate="normal">ปกติ (คิวกำลังทำงาน)</button>
+          <button class="chip-btn ${noDocTypes ? "active" : ""}" data-qstate="empty_dt">ยังไม่มี Document Type (ปิดอัปโหลด)</button>
+          <button class="chip-btn ${isLoading ? "active" : ""}" data-qstate="loading">Loading Skeleton</button>
+        </div>
+
+        ${!canOperate() ? `
+          <div class="alert alert-warning">
+            <span class="alert-icon">🔒</span>
+            <div>
+              <div class="alert-title">โหมดดูอย่างเดียว (Viewer / Auditor)</div>
+              <div>คุณสามารถติดตามสถานะคิวและดาวน์โหลดเอกสารที่ Approve แล้วได้ แต่ไม่สามารถอัปโหลด สั่งรัน หรือยกเลิกคิวได้</div>
+            </div>
+          </div>
+        ` : ""}
+
+        ${noDocTypes ? `
+          <div class="alert alert-warning">
+            <span class="alert-icon">🧩</span>
+            <div style="flex:1;">
+              <div class="alert-title">ยังไม่มีประเภทเอกสาร (Document Type) ใน Workspace นี้</div>
+              <div>ระบบปิดการอัปโหลดเอกสารชั่วคราวจนกว่าจะสร้างประเภทเอกสารแรกและกำหนดโครงสร้างฟิลด์เรียบร้อย</div>
+            </div>
+            ${canAdmin() ? `<button class="btn btn-primary btn-sm" id="btnGoCreateDt">ไปสร้างประเภทเอกสารแรก</button>` : `<span class="badge badge-amber">รอ Workspace Admin ตั้งค่า</span>`}
+          </div>
+        ` : ""}
+
+        <div class="grid-4" style="margin-bottom:16px;">
+          <div class="kpi">
+            <div class="kpi-label">กำลังประมวลผล (Local Slot)</div>
+            <div class="kpi-value mono">${processingJob ? "1 / 1" : "0 / 1"}</div>
+            <div class="kpi-meta">${processingJob ? "Stage 2: Qwen2.5:3b JSON" : "Slot ว่างพร้อมรับงาน"}</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">รอคิว (Single-Queue FIFO)</div>
+            <div class="kpi-value mono">${queuedJobs.length}</div>
+            <div class="kpi-meta">คาดการณ์ ~60-85 วินาที/หน้า</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">รอตรวจสอบ (Needs Review)</div>
+            <div class="kpi-value mono" style="color:var(--brand);">${reviewCount}</div>
+            <div class="kpi-meta">พร้อมเปิด Split-View Mode A</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">ล้มเหลว / Timeout</div>
+            <div class="kpi-value mono" style="color:${failedCount ? "var(--danger)" : "var(--text-primary)"};">${failedCount}</div>
+            <div class="kpi-meta">กด Retry หรือสลับ Provider ได้</div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.35fr); align-items: start;">
+          <!-- Upload Card -->
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">อัปโหลดเอกสารใหม่</h2>
+                <p class="card-desc">รองรับ PDF / JPG / PNG <= 20 MB · PDF 1 ไฟล์ = 1 JSON Record</p>
+              </div>
+            </div>
+            <div class="card-body stack">
+              <div class="field">
+                <label for="upDocType">ประเภทเอกสาร (Document Type)</label>
+                <select id="upDocType" class="ctrl" ${noDocTypes || !canOperate() ? "disabled" : ""}>
+                  ${activeTypes.map(d => `<option value="${d.id}" ${state.uploadForm.docTypeId === d.id ? "selected" : ""}>${escapeHtml(d.name)} (v${d.version})</option>`).join("")}
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="upMode">โหมดประมวลผล</label>
+                <select id="upMode" class="ctrl" ${noDocTypes || !canOperate() ? "disabled" : ""}>
+                  <option value="OCR" ${state.uploadForm.mode === "OCR" ? "selected" : ""}>OCR (2-Stage: openthaiocr 2.2.1 -> qwen2.5:3b)</option>
+                  <option value="Vision" ${state.uploadForm.mode === "Vision" ? "selected" : ""}>Vision (ส่งภาพเข้าโมเดลโดยตรง)</option>
+                </select>
+                <span class="field-hint">${isLocal ? "Local CPU จำกัดไม่เกิน 5 หน้า/ไฟล์ และรองรับเฉพาะโหมด OCR" : "Mock Foundry รองรับทั้ง OCR และ Vision ไม่ต้องรอคิว Local CPU"}</span>
+              </div>
+
+              <div class="dropzone ${noDocTypes || !canOperate() ? "disabled" : ""}">
+                <div style="font-size:22px;margin-bottom:4px;">📄</div>
+                <div style="font-weight:700;">เลือกไฟล์เอกสาร หรือกดชุดไฟล์จำลองด้านล่าง</div>
+                <div style="font-size:12px;color:var(--text-muted);margin:4px 0 10px;">PDF, JPG, JPEG, PNG ขนาดไม่เกิน 20 MB</div>
+                <input type="file" id="realFileInput" accept=".pdf,.jpg,.jpeg,.png" style="display:none;" />
+                <button class="btn btn-sm" id="btnPickRealFile" ${noDocTypes || !canOperate() ? "disabled" : ""}>เลือกไฟล์จากเครื่อง</button>
+                <div class="row" style="justify-content:center;margin-top:10px;">
+                  <button class="chip-btn ${selFile.name === "INV-2026-0891.pdf" ? "active" : ""}" data-sample="ok">INV 2 หน้า (1.8 MB)</button>
+                  <button class="chip-btn ${selFile.name === "Contract-12p.pdf" ? "active" : ""}" data-sample="pages">PDF 12 หน้า (เกิน Local)</button>
+                  <button class="chip-btn ${selFile.name === "Scan-Huge-24MB.pdf" ? "active" : ""}" data-sample="size">ไฟล์ 24.5 MB (เกิน 20MB)</button>
+                </div>
+              </div>
+
+              <div class="row-between" style="padding:10px 12px;border-radius:var(--radius-md);background:var(--bg-subtle);border:1px solid var(--border-subtle);">
+                <div>
+                  <div style="font-weight:600;font-size:13px;" class="mono">${escapeHtml(selFile.name)}</div>
+                  <div style="font-size:12px;color:var(--text-secondary);">${selFile.ext} · ${selFile.pages} หน้า · ${selFile.sizeMb} MB</div>
+                </div>
+                <span class="badge ${uploadErrors.length ? "badge-red" : "badge-green"}">${uploadErrors.length ? "ไม่ผ่านเงื่อนไข" : "พร้อมส่งเข้าคิว"}</span>
+              </div>
+
+              ${uploadErrors.map(e => `
+                <div class="alert alert-danger" style="margin-bottom:0;">
+                  <span class="alert-icon">⛔</span>
+                  <div>${escapeHtml(e)}</div>
+                </div>
+              `).join("")}
+
+              <button class="btn btn-primary" id="btnEnqueue" ${(noDocTypes || !canOperate() || uploadErrors.length > 0) ? "disabled" : ""}>
+                ส่งเอกสารเข้าคิวประมวลผล (${isLocal ? "Local CPU FIFO" : "Mock Foundry"})
+              </button>
+            </div>
+          </section>
+
+          <!-- Live Queue & 2-Stage Pipeline -->
+          <section class="stack">
+            ${isLoading ? `
+              <div class="card"><div class="card-body stack">
+                <div class="skeleton" style="height:22px;width:45%;"></div>
+                <div class="skeleton" style="height:84px;width:100%;"></div>
+                <div class="skeleton" style="height:180px;width:100%;"></div>
+              </div></div>
+            ` : `
+              ${processingJob ? `
+                <div class="pipeline-box" role="status" aria-live="polite">
+                  <div class="row-between">
+                    <div>
+                      <span class="badge badge-blue"><span class="dot dot-blue"></span>กำลังประมวลผล (Single-Queue Slot 1/1)</span>
+                      <div style="font-weight:700;margin-top:6px;">${escapeHtml(processingJob.filename)} <span class="mono" style="font-weight:500;color:var(--text-secondary);">(${processingJob.pages} หน้า · ${processingJob.ownerName})</span></div>
+                    </div>
+                    <div class="row">
+                      <button class="btn btn-sm" id="btnTickJob" title="จำลองเดินเวลาการประมวลผล">⏩ เร่งเวลา +20s</button>
+                      <button class="btn btn-sm btn-danger-outline" id="btnCancelActive" ${(!canOperate() || (state.role === "operator" && processingJob.ownerRole !== "operator")) ? "disabled" : ""}>Cancel (Best-effort)</button>
+                    </div>
+                  </div>
+                  <div class="stage-track">
+                    <div class="stage-card">
+                      <div class="row-between">
+                        <strong style="font-size:12.5px;">Stage 1: OpenThaiOCR 2.2.1</strong>
+                        <span class="badge badge-green">✓ เสร็จ (${processingJob.ocrSec}s)</span>
+                      </div>
+                      <div style="font-size:11.5px;color:var(--text-muted);margin-top:3px;">OpenVINO 4T · Timeout 30s/หน้า</div>
+                      <div class="progress-bar"><div class="progress-fill done" style="width:100%;"></div></div>
+                    </div>
+                    <div class="stage-card">
+                      <div class="row-between">
+                        <strong style="font-size:12.5px;">Stage 2: Qwen2.5:3b JSON</strong>
+                        <span class="mono" style="font-size:12px;font-weight:700;color:var(--brand);">${processingJob.elapsedSec}s / ~${processingJob.estSec}s</span>
+                      </div>
+                      <div style="font-size:11.5px;color:var(--text-muted);margin-top:3px;">llama-server ctx=4096 · Timeout 180s/หน้า</div>
+                      <div class="progress-bar"><div class="progress-fill" style="width:${Math.min(98, Math.round((processingJob.elapsedSec / processingJob.estSec) * 100))}%;"></div></div>
+                    </div>
+                  </div>
+                </div>
+              ` : `
+                <div class="alert alert-success" style="margin-bottom:0;">
+                  <span class="alert-icon">✓</span>
+                  <div><div class="alert-title">Local CPU Slot ว่าง</div><div>ไม่มีงานค้างประมวลผล พร้อมรับเอกสารใหม่ได้ทันที</div></div>
+                </div>
+              `}
+
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">รายการคิวและเอกสารล่าสุด</h2>
+                    <p class="card-desc">Operator ยกเลิกคิวได้เฉพาะงานตนเอง · Workspace Admin ยกเลิกได้ทุกงาน</p>
+                  </div>
+                </div>
+                <div class="table-wrap">
+                  <table class="tbl">
+                    <thead>
+                      <tr>
+                        <th>เอกสาร / ผู้ส่ง</th>
+                        <th>Provider / โหมด</th>
+                        <th>สถานะคิว</th>
+                        <th style="text-align:right;">การจัดการ</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${state.jobs.map(job => {
+                        const canCancelJob = canAdmin() || (state.role === "operator" && job.ownerRole === "operator");
+                        let badgeHtml = "";
+                        if (job.status === "Processing") badgeHtml = `<span class="badge badge-blue">กำลังทำ (${job.elapsedSec}s)</span>`;
+                        else if (job.status === "Queued") badgeHtml = `<span class="badge badge-amber">รอคิว #${job.queuePos} (~${Math.ceil(job.estWaitSec/60)} นาที)</span>`;
+                        else if (job.status === "Failed") badgeHtml = `<span class="badge badge-red">Failed</span><div style="font-size:11.5px;color:var(--danger);margin-top:3px;">${escapeHtml(job.errorReason)}</div>`;
+                        else if (job.status === "Needs Review") badgeHtml = `<span class="badge badge-blue">Needs Review (${job.runsCount || 1} Runs)</span>`;
+                        else if (job.status === "Approved") badgeHtml = `<span class="badge badge-green">Approved</span>`;
+                        else if (job.status === "Cancelled") badgeHtml = `<span class="badge badge-neutral">Cancelled</span>`;
+
+                        let actions = "";
+                        if (job.status === "Queued") {
+                          actions = `<button class="btn btn-sm btn-danger-outline" data-cancel-job="${job.id}" ${!canCancelJob ? "disabled title='ยกเลิกได้เฉพาะงานตนเองหรือ Admin'" : ""}>Cancel</button>`;
+                        } else if (job.status === "Failed") {
+                          actions = `<button class="btn btn-sm btn-primary" data-retry-job="${job.id}" ${!canOperate() ? "disabled" : ""}>Retry</button>`;
+                        } else if (job.status === "Needs Review" || job.status === "Approved") {
+                          actions = `
+                            <button class="btn btn-sm btn-primary" data-open-review="${job.id}">Mode A</button>
+                            <button class="btn btn-sm" data-open-compare="${job.id}">Mode B</button>
+                          `;
+                        } else {
+                          actions = `<span style="font-size:12px;color:var(--text-muted);">-</span>`;
+                        }
+
+                        return `
+                          <tr class="${job.status === "Failed" ? "row-error" : ""}">
+                            <td>
+                              <div style="font-weight:600;" class="mono">${escapeHtml(job.filename)}</div>
+                              <div style="font-size:11.5px;color:var(--text-muted);">${job.pages} หน้า · ${escapeHtml(job.ownerName)} · ${job.createdAt}</div>
+                            </td>
+                            <td>
+                              <span class="badge ${job.provider === "local" ? "badge-neutral" : "badge-violet"}">${job.provider === "local" ? "Local CPU" : "Mock Foundry"} · ${job.mode}</span>
+                            </td>
+                            <td>${badgeHtml}</td>
+                            <td style="text-align:right;white-space:nowrap;">${actions}</td>
+                          </tr>
+                        `;
+                      }).join("")}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            `}
+          </section>
+        </div>
+      `;
+    }
+
+    function bindQueueEvents() {
+      document.querySelectorAll("[data-qstate]").forEach(btn => {
+        btn.onclick = () => {
+          const v = btn.dataset.qstate;
+          state.docTypesState = (v === "empty_dt") ? "empty" : "normal";
+          state.queueViewState = (v === "loading") ? "loading" : "normal";
+          render();
+        };
+      });
+
+      const btnGoCreate = document.getElementById("btnGoCreateDt");
+      if (btnGoCreate) btnGoCreate.onclick = () => navigate("doc-types");
+
+      const upDocType = document.getElementById("upDocType");
+      if (upDocType) upDocType.onchange = e => {
+        state.uploadForm.docTypeId = e.target.value;
+        const dt = state.docTypes.find(d => d.id === e.target.value);
+        if (dt) state.uploadForm.mode = dt.defaultMode;
+        render();
+      };
+
+      const upMode = document.getElementById("upMode");
+      if (upMode) upMode.onchange = e => { state.uploadForm.mode = e.target.value; render(); };
+
+      const btnPick = document.getElementById("btnPickRealFile");
+      const fileInp = document.getElementById("realFileInput");
+      if (btnPick && fileInp) {
+        btnPick.onclick = () => fileInp.click();
+        fileInp.onchange = e => {
+          const f = e.target.files[0];
+          if (!f) return;
+          const ext = (f.name.split(".").pop() || "PDF").toUpperCase();
+          state.uploadForm.selectedFile = {
+            name: f.name,
+            pages: ext === "PDF" ? 2 : 1,
+            sizeMb: Number((f.size / (1024 * 1024)).toFixed(2)),
+            ext
+          };
+          render();
+        };
+      }
+
+      document.querySelectorAll("[data-sample]").forEach(b => {
+        b.onclick = () => {
+          const k = b.dataset.sample;
+          if (k === "ok") state.uploadForm.selectedFile = { name: "INV-2026-0891.pdf", pages: 2, sizeMb: 1.8, ext: "PDF" };
+          if (k === "pages") state.uploadForm.selectedFile = { name: "Contract-12p.pdf", pages: 12, sizeMb: 4.2, ext: "PDF" };
+          if (k === "size") state.uploadForm.selectedFile = { name: "Scan-Huge-24MB.pdf", pages: 3, sizeMb: 24.5, ext: "PDF" };
+          render();
+        };
+      });
+
+      const btnEnqueue = document.getElementById("btnEnqueue");
+      if (btnEnqueue) btnEnqueue.onclick = () => {
+        const isLocal = state.provider.active === "local";
+        const f = state.uploadForm.selectedFile;
+        const queuedCount = state.jobs.filter(j => j.status === "Queued").length;
+        const hasActive = state.jobs.some(j => j.status === "Processing");
+        const newId = "DOC-0" + (897 + state.jobs.length);
+        const newJob = {
+          id: newId,
+          filename: f.name,
+          docType: (state.docTypes.find(d => d.id === state.uploadForm.docTypeId) || {}).name || "เอกสาร",
+          pages: f.pages,
+          provider: state.provider.active,
+          mode: state.uploadForm.mode,
+          status: (!isLocal || !hasActive) ? "Processing" : "Queued",
+          stage: 2,
+          ocrSec: 2.1 * f.pages,
+          elapsedSec: 5,
+          estSec: isLocal ? 75 * f.pages : 4,
+          queuePos: queuedCount + 1,
+          estWaitSec: (queuedCount + 1) * 90,
+          ownerRole: state.role,
+          ownerName: `${ROLE_META[state.role].user} (${state.role === "admin" ? "Admin" : "Operator"})`,
+          createdAt: nowTimeStr()
+        };
+        state.jobs.unshift(newJob);
+        addAuditEvent({
+          category: "run",
+          event: "document_uploaded",
+          title: `อัปโหลดเอกสาร ${f.name} เข้าคิว`,
+          docId: newId,
+          detail: `${isLocal ? "Local CPU Single-Queue" : "Mock Foundry"} · โหมด ${state.uploadForm.mode} · ${f.pages} หน้า`
+        });
+        showToast(`ส่ง ${f.name} เข้าคิวเรียบร้อย (${newJob.status})`, "success");
+        render();
+      };
+
+      const btnTick = document.getElementById("btnTickJob");
+      if (btnTick) btnTick.onclick = () => {
+        const active = state.jobs.find(j => j.status === "Processing");
+        if (!active) return;
+        active.elapsedSec += 20;
+        if (active.elapsedSec >= active.estSec) {
+          active.status = "Needs Review";
+          active.runsCount = 1;
+          addAuditEvent({
+            category: "run",
+            event: "job_completed",
+            title: `ประมวลผลเสร็จสิ้น (${active.filename})`,
+            docId: active.id,
+            detail: `พร้อมตรวจในหน้า Split-View (Mode A)`
+          });
+          // Promote next queued job in FIFO
+          const next = state.jobs.find(j => j.status === "Queued");
+          if (next) {
+            next.status = "Processing";
+            next.stage = 2;
+            next.ocrSec = 2.1 * next.pages;
+            next.elapsedSec = 6;
+            next.estSec = 75 * next.pages;
+            recomputeQueuePositions();
+          }
+          showToast(`${active.filename} สกัดข้อมูลเสร็จแล้ว และเลื่อนคิวถัดไปขึ้นมาทันที`, "success");
+        }
+        render();
+      };
+
+      const btnCancelActive = document.getElementById("btnCancelActive");
+      if (btnCancelActive) btnCancelActive.onclick = () => {
+        const active = state.jobs.find(j => j.status === "Processing");
+        if (!active) return;
+        active.status = "Cancelled";
+        addAuditEvent({ category: "run", event: "job_cancelled", title: `ยกเลิกงานที่กำลังทำ (${active.filename})`, docId: active.id, detail: "Best-effort cancel และคืน Slot คิวแล้ว" });
+        const next = state.jobs.find(j => j.status === "Queued");
+        if (next) {
+          next.status = "Processing";
+          next.stage = 2;
+          next.ocrSec = 2.1 * next.pages;
+          next.elapsedSec = 4;
+          next.estSec = 75 * next.pages;
+          recomputeQueuePositions();
+        }
+        showToast(`ยกเลิก ${active.filename} และคืน Slot คิวแล้ว`, "warning");
+        render();
+      };
+
+      document.querySelectorAll("[data-cancel-job]").forEach(btn => {
+        btn.onclick = () => {
+          const job = state.jobs.find(j => j.id === btn.dataset.cancelJob);
+          if (!job) return;
+          job.status = "Cancelled";
+          recomputeQueuePositions();
+          addAuditEvent({ category: "run", event: "job_cancelled", title: `ยกเลิกคิวรอ (${job.filename})`, docId: job.id, detail: "ยกเลิกก่อนเริ่มประมวลผล" });
+          showToast(`ยกเลิกงาน ${job.filename} ออกจากคิวแล้ว`, "warning");
+          render();
+        };
+      });
+
+      document.querySelectorAll("[data-retry-job]").forEach(btn => {
+        btn.onclick = () => {
+          const job = state.jobs.find(j => j.id === btn.dataset.retryJob);
+          if (!job) return;
+          job.status = "Queued";
+          job.errorReason = null;
+          recomputeQueuePositions();
+          addAuditEvent({ category: "run", event: "job_queued", title: `สั่ง Retry งาน (${job.filename})`, docId: job.id, detail: "ส่งกลับเข้าคิว FIFO ใหม่" });
+          showToast(`ส่ง ${job.filename} กลับเข้าคิว Retry แล้ว`, "success");
+          render();
+        };
+      });
+
+      document.querySelectorAll("[data-open-review]").forEach(btn => {
+        btn.onclick = () => navigate("review");
+      });
+      document.querySelectorAll("[data-open-compare]").forEach(btn => {
+        btn.onclick = () => navigate("compare");
+      });
+    }
+
+    function recomputeQueuePositions() {
+      let pos = 1;
+      state.jobs.filter(j => j.status === "Queued").forEach(j => {
+        j.queuePos = pos++;
+        j.estWaitSec = pos * 95;
+      });
+    }
+
+    /* -------------------------------------------------------------------------
+       SCREEN 2: Split-View Review & Edit (Compare Mode A)
+       ------------------------------------------------------------------------- */
+    function renderInvoiceSvg(page, focusedField) {
+      const hl = f => focusedField === f ? 'fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"' : 'fill="transparent" stroke="transparent"';
+      if (page === 1) {
+        return `
+          <svg width="450" height="606" viewBox="0 0 520 700" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ภาพใบกำกับภาษี หน้า 1">
+            <rect width="520" height="700" fill="#ffffff" />
+            <rect x="24" y="24" width="472" height="652" fill="none" stroke="#cbd5e1" stroke-width="1" />
+            <text x="42" y="62" font-size="16" font-weight="700" fill="#0f172a">ใบกำกับภาษี / ใบเสร็จรับเงิน (TAX INVOICE)</text>
+            <text x="42" y="80" font-size="11" fill="#64748b">ต้นฉบับ (Original) · หน้า 1 จาก 2</text>
+
+            <rect x="36" y="94" width="265" height="24" rx="4" ${hl("vendor_name")} />
+            <text x="42" y="110" font-size="13" font-weight="700" fill="#0f172a">บริษัท สยาม เทค โซลูชัน จำกัด</text>
+
+            <rect x="36" y="118" width="265" height="22" rx="4" ${hl("tax_id")} />
+            <text x="42" y="133" font-size="11.5" fill="#334155">เลขประจำตัวผู้เสียภาษี: 0105561098421 (สำนักงานใหญ่)</text>
+            <text x="42" y="150" font-size="11" fill="#64748b">88 ถ.พระราม 9 แขวงห้วยขวาง กรุงเทพฯ 10310</text>
+
+            <rect x="328" y="94" width="152" height="24" rx="4" ${hl("invoice_no")} />
+            <text x="334" y="110" font-size="11.5" fill="#334155">เลขที่: <tspan font-weight="700" fill="#0f172a">INV-2026-0891</tspan></text>
+
+            <rect x="328" y="118" width="152" height="24" rx="4" ${hl("invoice_date")} />
+            <text x="334" y="134" font-size="11.5" fill="#334155">วันที่: <tspan font-weight="700" fill="#0f172a">2026-12-28</tspan></text>
+
+            <line x1="42" y1="172" x2="478" y2="172" stroke="#cbd5e1" />
+            <text x="42" y="192" font-size="11.5" font-weight="700" fill="#334155">ลูกค้า: ฝ่ายบัญชี (HQ) · บริษัท เอ็กซ์เอ็มแอล โซลูชันส์ จำกัด</text>
+
+            <!-- Items Table -->
+            <rect x="42" y="214" width="436" height="28" fill="#f1f5f9" stroke="#cbd5e1" />
+            <text x="52" y="232" font-size="11.5" font-weight="700" fill="#0f172a">รายการสินค้า / บริการ</text>
+            <text x="275" y="232" font-size="11.5" font-weight="700" fill="#0f172a">จำนวน</text>
+            <text x="330" y="232" font-size="11.5" font-weight="700" fill="#0f172a">ราคา/หน่วย</text>
+            <text x="412" y="232" font-size="11.5" font-weight="700" fill="#0f172a">จำนวนเงิน</text>
+
+            <rect x="42" y="242" width="436" height="84" rx="2" ${hl("line_items")} />
+            <text x="52" y="268" font-size="12" fill="#0f172a">1. ค่าบริการระบบคลาวด์รายปี</text>
+            <text x="285" y="268" font-size="12" fill="#0f172a">1</text>
+            <text x="336" y="268" font-size="12" fill="#0f172a">30,000.00</text>
+            <text x="412" y="268" font-size="12" fill="#0f172a">30,000.00</text>
+
+            <text x="52" y="302" font-size="12" fill="#0f172a">2. ค่าติดตั้งและอบรมผู้ใช้งาน</text>
+            <text x="285" y="302" font-size="12" fill="#0f172a">2</text>
+            <text x="342" y="302" font-size="12" fill="#0f172a">7,500.00</text>
+            <text x="412" y="302" font-size="12" fill="#0f172a">15,000.00</text>
+            <line x1="42" y1="330" x2="478" y2="330" stroke="#cbd5e1" />
+
+            <!-- Totals -->
+            <text x="290" y="362" font-size="12" fill="#475569">รวมมูลค่าก่อนภาษี</text>
+            <text x="412" y="362" font-size="12" fill="#0f172a">45,000.00</text>
+            <text x="290" y="384" font-size="12" fill="#475569">ภาษีมูลค่าเพิ่ม (VAT 7%)</text>
+            <text x="418" y="384" font-size="12" fill="#0f172a">3,150.00</text>
+
+            <rect x="282" y="396" width="196" height="32" rx="4" ${hl("total_amount")} />
+            <text x="290" y="417" font-size="13.5" font-weight="700" fill="#0f172a">ยอดรวมสุทธิ (THB)</text>
+            <text x="406" y="417" font-size="13.5" font-weight="700" fill="#1d4ed8">48,150.00</text>
+
+            <rect x="42" y="560" width="190" height="72" fill="none" stroke="#e2e8f0" stroke-dasharray="4 3" />
+            <text x="64" y="600" font-size="11" fill="#64748b">ผู้รับเงิน: น.ส. ปนัดดา ใจดี</text>
+            <rect x="288" y="560" width="190" height="72" fill="none" stroke="#e2e8f0" stroke-dasharray="4 3" />
+            <text x="320" y="600" font-size="11" fill="#64748b">ตราประทับบริษัทผู้ขาย</text>
+          </svg>
+        `;
+      }
+      return `
+        <svg width="450" height="606" viewBox="0 0 520 700" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ภาพใบกำกับภาษี หน้า 2">
+          <rect width="520" height="700" fill="#ffffff" />
+          <rect x="24" y="24" width="472" height="652" fill="none" stroke="#cbd5e1" stroke-width="1" />
+          <text x="42" y="62" font-size="15" font-weight="700" fill="#0f172a">เอกสารแนบ: รายละเอียดการชำระเงิน (หน้า 2 จาก 2)</text>
+          <text x="42" y="96" font-size="12" fill="#334155">อ้างอิงใบกำกับภาษีเลขที่: INV-2026-0891</text>
+          <text x="42" y="126" font-size="12" fill="#334155">เงื่อนไขการชำระเงิน: เครดิต 30 วัน (ครบกำหนด 2027-01-27)</text>
+          <text x="42" y="156" font-size="12" fill="#334155">บัญชีรับโอน: ธนาคารกสิกรไทย เลขที่ 012-3-45678-9</text>
+          <text x="42" y="186" font-size="12" fill="#334155">ชื่อบัญชี: บริษัท สยาม เทค โซลูชัน จำกัด</text>
+          <rect x="42" y="220" width="436" height="90" rx="6" fill="#f8fafc" stroke="#cbd5e1" />
+          <text x="58" y="250" font-size="11.5" font-weight="700" fill="#0f172a">หมายเหตุจากระบบ Multi-page PDF (MVP):</text>
+          <text x="58" y="272" font-size="11.5" fill="#475569">หน้า 1 และหน้า 2 ถูกสกัดรวมเป็น 1 JSON Record เดียวกันตามกฎ BR-11</text>
+          <text x="58" y="292" font-size="11.5" fill="#475569">ผู้ใช้สลับหน้าเอกสารฝั่งซ้ายเพื่อตรวจทานควบคู่กับฟอร์มฝั่งขวาได้ทันที</text>
+        </svg>
+      `;
+    }
+
+    function renderReviewScreen() {
+      const r = state.review;
+      const errs = getValidationErrors(r.fields);
+      const errCount = Object.keys(errs).length;
+      const editable = canOperate();
+      const canApprove = editable && errCount === 0 && !r.parseError;
+      const canExport = r.status === "Approved" && errCount === 0;
+
+      const jsonPayload = {
+        document_id: r.docId,
+        document_type_version: 2,
+        run_id: r.activeRunId,
+        revision: r.revision,
+        status: r.status,
+        data: {
+          vendor_name: r.fields.vendor_name,
+          tax_id: r.fields.tax_id,
+          invoice_no: r.fields.invoice_no,
+          invoice_date: r.fields.invoice_date,
+          is_vat_included: Boolean(r.fields.is_vat_included),
+          total_amount: Number.isNaN(Number(r.fields.total_amount)) ? r.fields.total_amount : Number(r.fields.total_amount),
+          line_items: r.fields.line_items
+        }
+      };
+
+      return `
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">ตรวจและแก้ไขเอกสาร · Compare Mode A</h1>
+            <p class="page-subtitle mono">${escapeHtml(r.filename)} · ${r.activeRunId} · Revision v${r.revision}</p>
+          </div>
+          <div class="row">
+            <span class="badge ${r.status === "Approved" ? "badge-green" : r.parseError ? "badge-amber" : "badge-blue"}">${r.parseError ? "Needs Review (Parse Error)" : r.status}</span>
+            <button class="btn btn-sm" id="btnGotoCompareB">⚖️ เทียบข้ามรัน (Mode B)</button>
+            <button class="btn btn-sm" id="btnGotoHistory">🕒 Audit เอกสารนี้</button>
+          </div>
+        </div>
+
+        <div class="proto-strip" role="region" aria-label="ตัวสลับสถานะหน้าตรวจแก้">
+          <span class="proto-strip-label">สลับ State ทดสอบ:</span>
+          <button class="chip-btn ${r.scenario === "review_errors" ? "active" : ""}" data-rstate="review_errors">มีฟิลด์ว่าง/ผิดชนิด (ล็อก Approve)</button>
+          <button class="chip-btn ${r.scenario === "parse_error" ? "active" : ""}" data-rstate="parse_error">Parse Error (Raw Output Fallback)</button>
+          <button class="chip-btn ${r.scenario === "approved" ? "active" : ""}" data-rstate="approved">Approved & Exported</button>
+          <button class="chip-btn ${r.scenario === "stale_export" ? "active" : ""}" data-rstate="stale_export">แก้หลัง Commit (Excel ล้าสมัย)</button>
+        </div>
+
+        ${!editable ? `
+          <div class="alert alert-warning">
+            <span class="alert-icon">🔒</span>
+            <div>
+              <div class="alert-title">โหมดดูอย่างเดียว (Viewer / Auditor)</div>
+              <div>คุณไม่สามารถแก้ไขข้อมูล สั่ง Re-run หรือ Approve ได้ แต่สามารถดาวน์โหลดไฟล์ Excel ที่ Approve แล้วได้</div>
+            </div>
+          </div>
+        ` : ""}
+
+        ${r.staleExcel ? `
+          <div class="alert alert-warning" role="alert">
+            <span class="alert-icon">⚠️</span>
+            <div style="flex:1;">
+              <div class="alert-title">ไฟล์ Excel ที่เคย Export ไว้ล้าสมัยแล้ว (Stale Export)</div>
+              <div>ข้อมูลถูกแก้ไขเป็น <strong>Revision v${r.revision}</strong> หลังการ Export ล่าสุด (v${r.excelExportedRev}) ระบบอัปเดต Dynamic JSON DB แล้ว กรุณากด Export Excel ใหม่เพื่อให้ไฟล์ตรงกัน</div>
+            </div>
+            <button class="btn btn-sm btn-warning-outline" id="btnQuickReExport">Export Excel v${r.revision} ใหม่</button>
+          </div>
+        ` : ""}
+
+        ${r.parseError ? `
+          <div class="alert alert-danger" role="alert">
+            <span class="alert-icon">⚠️</span>
+            <div style="flex:1;">
+              <div class="alert-title">Needs Review (Parse Error) — โมเดลคืน JSON ไม่สมบูรณ์</div>
+              <div>ระบบไม่ทิ้งผลลัพธ์ สามารถเปิดดู <strong>Raw Output</strong> เพื่อคัดลอกมาแก้เองในฟอร์ม หรือกดสั่ง <strong>Re-run</strong> ด้วยโมเดลอื่นได้ทันที</div>
+            </div>
+            <button class="btn btn-sm btn-primary" id="btnOpenRerunFromAlert" ${!editable ? "disabled" : ""}>สั่ง Re-run</button>
+          </div>
+        ` : ""}
+
+        <div class="mobile-review-tabs">
+          <div class="tabs" style="width:100%;">
+            <button class="tab-btn ${state.mobileReviewPane === "viewer" ? "active" : ""}" style="flex:1;" data-mpane="viewer">📄 ภาพเอกสาร</button>
+            <button class="tab-btn ${state.mobileReviewPane === "form" ? "active" : ""}" style="flex:1;" data-mpane="form">✏️ ฟอร์มผลสกัด (${errCount})</button>
+          </div>
+        </div>
+
+        <div class="split-layout">
+          <!-- Left Pane: Document Viewer -->
+          <section class="viewer-pane ${state.mobileReviewPane !== "viewer" ? "mobile-hidden" : ""}" aria-label="ตัวแสดงเอกสารต้นฉบับ">
+            <div class="viewer-toolbar">
+              <div class="row" style="gap:6px;">
+                <button class="btn btn-sm" id="btnPrevPage" ${r.page <= 1 ? "disabled" : ""} aria-label="หน้าก่อนหน้า">◀</button>
+                <span class="mono" style="font-size:12.5px;font-weight:600;">หน้า ${r.page} / ${r.totalPages}</span>
+                <button class="btn btn-sm" id="btnNextPage" ${r.page >= r.totalPages ? "disabled" : ""} aria-label="หน้าถัดไป">▶</button>
+              </div>
+              <div class="row" style="gap:6px;">
+                <button class="btn btn-sm" id="btnZoomOut" aria-label="ย่อ">−</button>
+                <span class="mono" style="font-size:12px;min-width:44px;text-align:center;">${r.zoom}%</span>
+                <button class="btn btn-sm" id="btnZoomIn" aria-label="ขยาย">+</button>
+                <button class="btn btn-sm" id="btnZoomReset">100%</button>
+              </div>
+            </div>
+            <div class="viewer-canvas">
+              <div class="doc-sheet" style="transform: scale(${r.zoom / 100});">
+                ${renderInvoiceSvg(r.page, r.focusedField)}
+              </div>
+            </div>
+          </section>
+
+          <!-- Right Pane: Editable Form + JSON + Raw Output -->
+          <section class="card review-form-pane ${state.mobileReviewPane !== "form" ? "mobile-hidden" : ""}" aria-label="ฟอร์มตรวจสอบและแก้ไขผลสกัด">
+            <div class="card-header">
+              <div class="tabs" role="tablist">
+                <button class="tab-btn ${r.rightTab === "form" ? "active" : ""}" data-rtab="form" role="tab">แบบฟอร์มแก้ไข</button>
+                <button class="tab-btn ${r.rightTab === "json" ? "active" : ""}" data-rtab="json" role="tab">JSON Preview</button>
+                <button class="tab-btn ${r.rightTab === "raw" ? "active" : ""}" data-rtab="raw" role="tab">Raw Output ${r.parseError ? "⚠" : ""}</button>
+              </div>
+              <span class="badge ${errCount === 0 ? "badge-green" : "badge-red"}">${errCount === 0 ? "✓ ผ่าน Validation ครบ" : `✕ พบ ${errCount} จุดต้องแก้ก่อน Approve`}</span>
+            </div>
+
+            <div class="card-body stack">
+              ${r.rightTab === "form" ? `
+                ${errCount > 0 ? `
+                  <div class="alert alert-danger" style="margin-bottom:0;">
+                    <span class="alert-icon">⛔</span>
+                    <div><strong>Validation Gate (BR-16):</strong> ห้าม Approve / Save DB / Export Excel จนกว่าจะแก้ฟิลด์สีแดงให้ครบ (${errCount} รายการ)</div>
+                  </div>
+                ` : ""}
+
+                <div class="field-grid">
+                  <div class="field full">
+                    <label for="f_vendor_name"><span>ชื่อผู้ขาย <span class="req">*</span></span><span class="mono" style="font-size:11px;color:var(--text-muted);">vendor_name · string</span></label>
+                    <input id="f_vendor_name" data-rfield="vendor_name" class="ctrl ${errs.vendor_name ? "is-invalid" : ""}" value="${escapeHtml(r.fields.vendor_name)}" ${!editable ? "disabled" : ""} aria-invalid="${Boolean(errs.vendor_name)}" />
+                    ${errs.vendor_name ? `<span class="field-error">${errs.vendor_name}</span>` : ""}
+                  </div>
+
+                  <div class="field">
+                    <label for="f_tax_id"><span>เลขผู้เสียภาษี 13 หลัก <span class="req">*</span></span><span class="mono" style="font-size:11px;color:var(--text-muted);">tax_id</span></label>
+                    <input id="f_tax_id" data-rfield="tax_id" class="ctrl mono ${errs.tax_id ? "is-invalid" : ""}" value="${escapeHtml(r.fields.tax_id)}" placeholder="0105561098421" ${!editable ? "disabled" : ""} aria-invalid="${Boolean(errs.tax_id)}" />
+                    ${errs.tax_id ? `<span class="field-error">${errs.tax_id}</span>` : ""}
+                  </div>
+
+                  <div class="field">
+                    <label for="f_invoice_no"><span>เลขที่ใบกำกับภาษี <span class="req">*</span></span><span class="mono" style="font-size:11px;color:var(--text-muted);">invoice_no</span></label>
+                    <input id="f_invoice_no" data-rfield="invoice_no" class="ctrl mono ${errs.invoice_no ? "is-invalid" : ""}" value="${escapeHtml(r.fields.invoice_no)}" ${!editable ? "disabled" : ""} aria-invalid="${Boolean(errs.invoice_no)}" />
+                    ${errs.invoice_no ? `<span class="field-error">${errs.invoice_no}</span>` : ""}
+                  </div>
+
+                  <div class="field">
+                    <label for="f_invoice_date"><span>วันที่เอกสาร (YYYY-MM-DD) <span class="req">*</span></span><span class="mono" style="font-size:11px;color:var(--text-muted);">date</span></label>
+                    <input id="f_invoice_date" data-rfield="invoice_date" class="ctrl mono ${errs.invoice_date ? "is-invalid" : ""}" value="${escapeHtml(r.fields.invoice_date)}" ${!editable ? "disabled" : ""} aria-invalid="${Boolean(errs.invoice_date)}" />
+                    ${errs.invoice_date ? `<span class="field-error">${errs.invoice_date}</span>` : ""}
+                  </div>
+
+                  <div class="field">
+                    <label for="f_total_amount"><span>ยอดรวมสุทธิ (ตัวเลข) <span class="req">*</span></span><span class="mono" style="font-size:11px;color:var(--text-muted);">number</span></label>
+                    <input id="f_total_amount" data-rfield="total_amount" class="ctrl mono ${errs.total_amount ? "is-invalid" : ""}" value="${escapeHtml(r.fields.total_amount)}" placeholder="48150.00" ${!editable ? "disabled" : ""} aria-invalid="${Boolean(errs.total_amount)}" />
+                    ${errs.total_amount ? `<span class="field-error">${errs.total_amount}</span>` : ""}
+                  </div>
+
+                  <div class="field full">
+                    <label style="justify-content:flex-start;gap:8px;cursor:pointer;">
+                      <input type="checkbox" id="f_is_vat" ${r.fields.is_vat_included ? "checked" : ""} ${!editable ? "disabled" : ""} />
+                      <span>ราคารวมภาษีมูลค่าเพิ่ม VAT 7% (<span class="mono">is_vat_included: boolean</span>)</span>
+                    </label>
+                  </div>
+                </div>
+
+                <!-- Line Items Table -->
+                <div>
+                  <div class="row-between" style="margin-bottom:6px;">
+                    <strong style="font-size:13px;">รายการสินค้า/บริการ (<span class="mono">line_items[]</span>)</strong>
+                    ${editable ? `<button class="btn btn-sm" id="btnAddLineItem">+ เพิ่มแถว</button>` : ""}
+                  </div>
+                  <div class="table-wrap" style="border:1px solid var(--border-subtle);border-radius:var(--radius-md);">
+                    <table class="tbl">
+                      <thead>
+                        <tr><th>รายละเอียด</th><th style="width:68px;">จำนวน</th><th style="width:105px;">ราคา/หน่วย</th><th style="width:105px;">รวม</th>${editable ? `<th style="width:42px;"></th>` : ""}</tr>
+                      </thead>
+                      <tbody>
+                        ${r.fields.line_items.map((it, idx) => `
+                          <tr>
+                            <td><input class="ctrl" style="width:100%;height:30px;" data-item-idx="${idx}" data-item-key="description" value="${escapeHtml(it.description)}" ${!editable ? "disabled" : ""} /></td>
+                            <td><input class="ctrl mono" style="width:100%;height:30px;" data-item-idx="${idx}" data-item-key="qty" value="${it.qty}" ${!editable ? "disabled" : ""} /></td>
+                            <td><input class="ctrl mono" style="width:100%;height:30px;" data-item-idx="${idx}" data-item-key="unit_price" value="${it.unit_price}" ${!editable ? "disabled" : ""} /></td>
+                            <td class="mono" style="font-weight:600;">${Number(it.qty * it.unit_price || 0).toLocaleString()}</td>
+                            ${editable ? `<td><button class="btn btn-sm btn-danger-outline" data-del-item="${idx}" aria-label="ลบแถว">✕</button></td>` : ""}
+                          </tr>
+                        `).join("")}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ` : r.rightTab === "json" ? `
+                <div class="row-between">
+                  <span style="font-size:12.5px;color:var(--text-secondary);">โครงสร้าง Dynamic JSON ที่จะบันทึกลง SQL Server เมื่อกด Approve</span>
+                  <button class="btn btn-sm" id="btnCopyJson">คัดลอก JSON</button>
+                </div>
+                <pre class="code-block">${escapeHtml(JSON.stringify(jsonPayload, null, 2))}</pre>
+              ` : `
+                <div class="alert alert-warning" style="margin-bottom:0;">
+                  <span class="alert-icon">📄</span>
+                  <div><strong>Raw Model Output Fallback:</strong> ข้อความดิบจาก <span class="mono">qwen2.5:3b</span> เพื่อให้ผู้ตรวจคัดลอกค่าไปแก้ในแท็บแบบฟอร์มหรือกด Re-run โดยไม่เสียข้อมูล</div>
+                </div>
+                <div class="row-between">
+                  <span class="mono" style="font-size:12px;color:var(--text-muted);">Run: ${r.activeRunId} · Status: ${r.parseError ? "PARSE_ERROR" : "PARSED_OK"}</span>
+                  <button class="btn btn-sm" id="btnCopyRaw">คัดลอก Raw Output</button>
+                </div>
+                <pre class="code-block">${escapeHtml(r.rawOutput)}</pre>
+              `}
+
+              <!-- Action Bar -->
+              <div style="border-top:1px solid var(--border-subtle);padding-top:14px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;">
+                <div class="row" style="gap:8px;">
+                  <button class="btn" id="btnSaveDraft" ${!editable ? "disabled" : ""}>Save Draft</button>
+                  <button class="btn" id="btnOpenRerun" ${!editable ? "disabled" : ""}>↻ Re-run</button>
+                </div>
+                <div class="row" style="gap:8px;">
+                  <button class="btn btn-success" id="btnApproveSave" ${!canApprove ? "disabled" : ""}>✓ Approve & Save DB</button>
+                  <button class="btn btn-primary" id="btnExportExcel" ${!canExport ? "disabled title='ต้อง Approve ก่อนจึงจะ Export ได้'" : ""}>⬇ Export Excel (.xlsx)</button>
+                </div>
+              </div>
+              <div style="font-size:11.5px;color:var(--text-muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+                <span>DB Record: ${r.dbSavedRev ? `บันทึกแล้ว (Rev v${r.dbSavedRev})` : "ยังไม่บันทึก (รอ Approve)"}</span>
+                <span>Excel Export: ${r.excelExportedRev ? `ล่าสุด v${r.excelExportedRev}${r.staleExcel ? " (ล้าสมัย)" : " (เป็นปัจจุบัน)"}` : "ยังไม่เคย Export"}</span>
+              </div>
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function bindReviewEvents() {
+      const r = state.review;
+      document.querySelectorAll("[data-rstate]").forEach(btn => {
+        btn.onclick = () => {
+          const s = btn.dataset.rstate;
+          r.scenario = s;
+          if (s === "review_errors") {
+            r.status = "Needs Review"; r.parseError = false; r.staleExcel = false; r.rightTab = "form";
+            r.fields.tax_id = ""; r.fields.total_amount = "48,150 บาท"; r.revision = 1; r.dbSavedRev = null; r.excelExportedRev = null;
+          } else if (s === "parse_error") {
+            r.status = "Needs Review"; r.parseError = true; r.staleExcel = false; r.rightTab = "raw";
+            r.fields.tax_id = ""; r.fields.total_amount = "48,150 บาท";
+          } else if (s === "approved") {
+            r.status = "Approved"; r.parseError = false; r.staleExcel = false; r.rightTab = "form";
+            r.fields.tax_id = "0105561098421"; r.fields.total_amount = "48150.00"; r.revision = 1; r.dbSavedRev = 1; r.excelExportedRev = 1;
+          } else if (s === "stale_export") {
+            r.status = "Approved"; r.parseError = false; r.staleExcel = true; r.rightTab = "form";
+            r.fields.tax_id = "0105561098421"; r.fields.total_amount = "48200.00"; r.revision = 2; r.dbSavedRev = 2; r.excelExportedRev = 1;
+          }
+          render();
+        };
+      });
+
+      document.querySelectorAll("[data-mpane]").forEach(b => { b.onclick = () => { state.mobileReviewPane = b.dataset.mpane; render(); }; });
+      document.querySelectorAll("[data-rtab]").forEach(b => { b.onclick = () => { r.rightTab = b.dataset.rtab; render(); }; });
+
+      const prevP = document.getElementById("btnPrevPage");
+      const nextP = document.getElementById("btnNextPage");
+      if (prevP) prevP.onclick = () => { if (r.page > 1) { r.page--; render(); } };
+      if (nextP) nextP.onclick = () => { if (r.page < r.totalPages) { r.page++; render(); } };
+      document.getElementById("btnZoomIn").onclick = () => { r.zoom = Math.min(180, r.zoom + 20); render(); };
+      document.getElementById("btnZoomOut").onclick = () => { r.zoom = Math.max(60, r.zoom - 20); render(); };
+      document.getElementById("btnZoomReset").onclick = () => { r.zoom = 100; render(); };
+
+      document.getElementById("btnGotoCompareB").onclick = () => navigate("compare");
+      document.getElementById("btnGotoHistory").onclick = () => navigate("history");
+
+      // Field inputs + live highlight on SVG
+      document.querySelectorAll("[data-rfield]").forEach(inp => {
+        inp.onfocus = () => {
+          if (r.focusedField !== inp.dataset.rfield) {
+            r.focusedField = inp.dataset.rfield;
+            const sheet = document.querySelector(".doc-sheet");
+            if (sheet) sheet.innerHTML = renderInvoiceSvg(r.page, r.focusedField);
+          }
+        };
+        inp.onchange = e => {
+          const k = inp.dataset.rfield;
+          const oldVal = r.fields[k];
+          r.fields[k] = e.target.value;
+          r.parseError = false;
+          if (r.status === "Approved" && r.excelExportedRev) {
+            r.revision++;
+            r.dbSavedRev = r.revision;
+            r.staleExcel = true;
+            addAuditEvent({ category: "edit", event: "field_edited", title: `แก้ไขหลัง Commit (${k})`, docId: r.docId, diff: { field: k, oldVal: String(oldVal), newVal: String(e.target.value) } });
+            showToast("อัปเดต Revision ใหม่แล้ว ไฟล์ Excel เดิมติดสถานะล้าสมัย", "warning");
+          }
+          render();
+        };
+      });
+
+      const chkVat = document.getElementById("f_is_vat");
+      if (chkVat) chkVat.onchange = e => { r.fields.is_vat_included = e.target.checked; render(); };
+
+      document.querySelectorAll("[data-item-idx]").forEach(inp => {
+        inp.onfocus = () => {
+          r.focusedField = "line_items";
+          const sheet = document.querySelector(".doc-sheet");
+          if (sheet) sheet.innerHTML = renderInvoiceSvg(r.page, "line_items");
+        };
+        inp.onchange = e => {
+          const idx = Number(inp.dataset.itemIdx);
+          const key = inp.dataset.itemKey;
+          r.fields.line_items[idx][key] = key === "description" ? e.target.value : Number(e.target.value) || 0;
+          r.fields.line_items[idx].line_total = r.fields.line_items[idx].qty * r.fields.line_items[idx].unit_price;
+          render();
+        };
+      });
+
+      const btnAddLi = document.getElementById("btnAddLineItem");
+      if (btnAddLi) btnAddLi.onclick = () => {
+        r.fields.line_items.push({ description: "รายการเพิ่มเติม", qty: 1, unit_price: 0, line_total: 0 });
+        render();
+      };
+      document.querySelectorAll("[data-del-item]").forEach(b => {
+        b.onclick = () => { r.fields.line_items.splice(Number(b.dataset.delItem), 1); render(); };
+      });
+
+      const btnCopyJson = document.getElementById("btnCopyJson");
+      if (btnCopyJson) btnCopyJson.onclick = () => { showToast("คัดลอก JSON Preview แล้ว", "success"); };
+      const btnCopyRaw = document.getElementById("btnCopyRaw");
+      if (btnCopyRaw) btnCopyRaw.onclick = () => { showToast("คัดลอก Raw Output แล้ว", "success"); };
+
+      const btnDraft = document.getElementById("btnSaveDraft");
+      if (btnDraft) btnDraft.onclick = () => {
+        addAuditEvent({ category: "edit", event: "field_edited", title: "บันทึก Draft ข้อมูลในหน้า Review", docId: r.docId, detail: `Revision v${r.revision}` });
+        showToast("บันทึก Draft เรียบร้อย", "success");
+        render();
+      };
+
+      const btnApprove = document.getElementById("btnApproveSave");
+      if (btnApprove) btnApprove.onclick = () => {
+        r.status = "Approved";
+        r.revision = r.dbSavedRev ? r.revision + 1 : 1;
+        r.dbSavedRev = r.revision;
+        if (r.excelExportedRev && r.excelExportedRev < r.revision) r.staleExcel = true;
+        addAuditEvent({ category: "export", event: "document_approved", title: `Approve & บันทึก Dynamic JSON DB (v${r.revision})`, docId: r.docId, detail: `ผ่าน Validation ครบ · Idempotent save ลง SQL Server` });
+        showToast(`Approve และบันทึกลง Dynamic JSON DB (v${r.revision}) เรียบร้อย`, "success");
+        render();
+      };
+
+      const doExport = () => {
+        r.excelExportedRev = r.revision;
+        r.staleExcel = false;
+        addAuditEvent({ category: "export", event: "excel_exported", title: `Export Excel (.xlsx) เวอร์ชัน v${r.revision}`, docId: r.docId, detail: `ใช้เทมเพลต tax_invoice_template_v2.xlsx · คงสูตรเดิมทั้งหมด` });
+        showToast(`ดาวน์โหลด ${r.docId}_rev${r.revision}.xlsx สำเร็จ`, "success");
+        render();
+      };
+      const btnExp = document.getElementById("btnExportExcel");
+      if (btnExp) btnExp.onclick = doExport;
+      const btnQuickExp = document.getElementById("btnQuickReExport");
+      if (btnQuickExp) btnQuickExp.onclick = doExport;
+
+      const btnOpenRerun = document.getElementById("btnOpenRerun");
+      if (btnOpenRerun) btnOpenRerun.onclick = openRerunModal;
+      const btnOpenRerun2 = document.getElementById("btnOpenRerunFromAlert");
+      if (btnOpenRerun2) btnOpenRerun2.onclick = openRerunModal;
+    }
+
+    /* -------------------------------------------------------------------------
+       SCREEN 3: Cross-Run / Cross-Model Compare (Compare Mode B)
+       ------------------------------------------------------------------------- */
+    function renderCompareScreen() {
+      const c = state.compare;
+      const runA = c.runs.find(x => x.id === c.runAId) || c.runs[0];
+      const runB = c.runs.find(x => x.id === c.runBId) || c.runs[1];
+      const editable = canOperate();
+      const fieldMeta = [
+        { key: "vendor_name", label: "ชื่อผู้ขาย" },
+        { key: "tax_id", label: "เลขประจำตัวผู้เสียภาษี" },
+        { key: "invoice_no", label: "เลขที่ใบกำกับภาษี" },
+        { key: "invoice_date", label: "วันที่เอกสาร" },
+        { key: "is_vat_included", label: "รวม VAT 7%" },
+        { key: "total_amount", label: "ยอดรวมสุทธิ" }
+      ];
+
+      const diffCount = fieldMeta.filter(f => String(runA.data[f.key]) !== String(runB.data[f.key])).length;
+
+      return `
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">เทียบผลข้ามรัน / ข้ามโมเดล · Compare Mode B</h1>
+            <p class="page-subtitle mono">DOC-0891 · INV-2026-0891.pdf · เก็บประวัติครบทุก Run ไม่เขียนทับของเดิม</p>
+          </div>
+          <div class="row">
+            <button class="btn btn-sm" id="btnCmpRerun" ${!editable ? "disabled" : ""}>↻ สั่ง Re-run โมเดลใหม่</button>
+            <button class="btn btn-sm" id="btnCmpBackReview">← กลับหน้า Review (Mode A)</button>
+          </div>
+        </div>
+
+        <div class="proto-strip">
+          <span class="proto-strip-label">สลับ State ทดสอบ:</span>
+          <button class="chip-btn ${!c.emptyScenario ? "active" : ""}" data-cstate="normal">เทียบ 2 Runs (Local CPU vs Mock Foundry)</button>
+          <button class="chip-btn ${c.emptyScenario ? "active" : ""}" data-cstate="empty">กรณีมีแค่ 1 Run (Empty Compare)</button>
+        </div>
+
+        ${c.emptyScenario ? `
+          <div class="empty-state">
+            <div class="empty-icon">⚖️</div>
+            <h2 style="margin:0 0 6px;font-size:17px;">เอกสารนี้มีเพียง 1 Run ยังไม่สามารถเทียบข้ามรันได้</h2>
+            <p style="margin:0 auto 16px;max-width:460px;color:var(--text-secondary);">สั่ง Re-run ด้วย Provider หรือโหมดอื่น (เช่น Mock Foundry โหมด Vision) เพื่อเปรียบเทียบความแม่นยำทีละฟิลด์</p>
+            <button class="btn btn-primary" id="btnEmptyRerun" ${!editable ? "disabled" : ""}>↻ สั่ง Re-run เพื่อเทียบผล</button>
+          </div>
+        ` : `
+          <!-- Run Selectors & Metadata -->
+          <div class="grid-2" style="margin-bottom:16px;">
+            <div class="card">
+              <div class="card-header">
+                <span class="badge badge-blue">Run A</span>
+                <select id="selRunA" class="ctrl" style="flex:1;max-width:300px;">
+                  ${c.runs.map(x => `<option value="${x.id}" ${x.id === runA.id ? "selected" : ""}>${escapeHtml(x.label)}</option>`).join("")}
+                </select>
+              </div>
+              <div class="card-body" style="font-size:12.5px;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div><span style="color:var(--text-muted);">Provider:</span> <strong>${escapeHtml(runA.provider)}</strong></div>
+                <div><span style="color:var(--text-muted);">Mode:</span> <span class="badge badge-neutral">${runA.mode}</span></div>
+                <div style="grid-column:1/-1;"><span style="color:var(--text-muted);">Model:</span> <span class="mono">${escapeHtml(runA.model)}</span></div>
+                <div><span style="color:var(--text-muted);">ระยะเวลา:</span> <strong class="mono">${runA.duration}</strong></div>
+                <div><span style="color:var(--text-muted);">เวลารัน:</span> <span class="mono">${runA.timestamp.slice(11)}</span></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <span class="badge badge-violet">Run B</span>
+                <select id="selRunB" class="ctrl" style="flex:1;max-width:300px;">
+                  ${c.runs.map(x => `<option value="${x.id}" ${x.id === runB.id ? "selected" : ""}>${escapeHtml(x.label)}</option>`).join("")}
+                </select>
+              </div>
+              <div class="card-body" style="font-size:12.5px;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div><span style="color:var(--text-muted);">Provider:</span> <strong>${escapeHtml(runB.provider)}</strong></div>
+                <div><span style="color:var(--text-muted);">Mode:</span> <span class="badge badge-violet">${runB.mode}</span></div>
+                <div style="grid-column:1/-1;"><span style="color:var(--text-muted);">Model:</span> <span class="mono">${escapeHtml(runB.model)}</span></div>
+                <div><span style="color:var(--text-muted);">ระยะเวลา:</span> <strong class="mono">${runB.duration}</strong></div>
+                <div><span style="color:var(--text-muted);">เวลารัน:</span> <span class="mono">${runB.timestamp.slice(11)}</span></div>
+              </div>
+            </div>
+          </div>
+
+          <section class="card">
+            <div class="card-header">
+              <div class="row">
+                <h2 class="card-title">เปรียบเทียบค่ารายฟิลด์</h2>
+                <span class="badge ${diffCount ? "badge-amber" : "badge-green"}">พบความต่าง ${diffCount} / ${fieldMeta.length} ฟิลด์</span>
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer;margin-left:6px;">
+                  <input type="checkbox" id="chkDiffOnly" ${c.diffOnly ? "checked" : ""} />
+                  แสดงเฉพาะฟิลด์ที่ต่าง
+                </label>
+              </div>
+              <div class="row">
+                <button class="btn btn-sm" id="btnPromoteA" ${!editable ? "disabled" : ""}>ใช้ทั้ง Run A (Promote A)</button>
+                <button class="btn btn-sm" id="btnPromoteB" ${!editable ? "disabled" : ""}>ใช้ทั้ง Run B (Promote B)</button>
+                <button class="btn btn-sm btn-primary" id="btnApplyCompare" ${!editable ? "disabled" : ""}>✓ นำค่าที่เลือกไปหน้า Review</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="tbl">
+                <thead>
+                  <tr>
+                    <th style="width:190px;">ฟิลด์</th>
+                    <th>ค่าจาก Run A (${runA.id})</th>
+                    <th>ค่าจาก Run B (${runB.id})</th>
+                    <th style="width:270px;">เลือกผลลัพธ์สุดท้าย</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${fieldMeta.filter(f => !c.diffOnly || String(runA.data[f.key]) !== String(runB.data[f.key])).map(f => {
+                    const valA = String(runA.data[f.key] ?? "");
+                    const valB = String(runB.data[f.key] ?? "");
+                    const isDiff = valA !== valB;
+                    const pick = c.picks[f.key] || "A";
+                    return `
+                      <tr class="${isDiff ? "row-diff" : ""}">
+                        <td>
+                          <div style="font-weight:600;">${f.label}</div>
+                          <div class="mono" style="font-size:11px;color:var(--text-muted);">${f.key} ${isDiff ? '<span class="badge badge-amber" style="margin-left:4px;">ต่างกัน</span>' : ""}</div>
+                        </td>
+                        <td class="mono">${valA || '<span style="color:var(--danger);">(ว่าง)</span>'}</td>
+                        <td class="mono">${valB || '<span style="color:var(--danger);">(ว่าง)</span>'}</td>
+                        <td>
+                          <div class="row" style="gap:6px;">
+                            <button class="chip-btn ${pick === "A" ? "active" : ""}" data-pick-field="${f.key}" data-pick-val="A" ${!editable ? "disabled" : ""}>Pick A</button>
+                            <button class="chip-btn ${pick === "B" ? "active" : ""}" data-pick-field="${f.key}" data-pick-val="B" ${!editable ? "disabled" : ""}>Pick B</button>
+                            <button class="chip-btn ${pick === "C" ? "active" : ""}" data-pick-field="${f.key}" data-pick-val="C" ${!editable ? "disabled" : ""}>แก้เอง</button>
+                          </div>
+                          ${pick === "C" ? `<input class="ctrl mono" style="width:100%;height:30px;margin-top:6px;" data-custom-field="${f.key}" value="${escapeHtml(c.customValues[f.key] ?? valB)}" ${!editable ? "disabled" : ""} />` : ""}
+                        </td>
+                      </tr>
+                    `;
+                  }).join("")}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        `}
+      `;
+    }
+
+    function bindCompareEvents() {
+      const c = state.compare;
+      document.querySelectorAll("[data-cstate]").forEach(b => {
+        b.onclick = () => { c.emptyScenario = b.dataset.cstate === "empty"; render(); };
+      });
+      document.getElementById("btnCmpBackReview").onclick = () => navigate("review");
+      const btnCmpRerun = document.getElementById("btnCmpRerun");
+      if (btnCmpRerun) btnCmpRerun.onclick = openRerunModal;
+      const btnEmptyRerun = document.getElementById("btnEmptyRerun");
+      if (btnEmptyRerun) btnEmptyRerun.onclick = openRerunModal;
+
+      const selA = document.getElementById("selRunA");
+      const selB = document.getElementById("selRunB");
+      if (selA) selA.onchange = e => { c.runAId = e.target.value; render(); };
+      if (selB) selB.onchange = e => { c.runBId = e.target.value; render(); };
+
+      const chk = document.getElementById("chkDiffOnly");
+      if (chk) chk.onchange = e => { c.diffOnly = e.target.checked; render(); };
+
+      document.querySelectorAll("[data-pick-field]").forEach(b => {
+        b.onclick = () => {
+          c.picks[b.dataset.pickField] = b.dataset.pickVal;
+          render();
+        };
+      });
+
+      document.querySelectorAll("[data-custom-field]").forEach(inp => {
+        inp.onchange = e => { c.customValues[inp.dataset.customField] = e.target.value; };
+      });
+
+      const applyResolution = (modeLabel, forcedPick) => {
+        const runA = c.runs.find(x => x.id === c.runAId);
+        const runB = c.runs.find(x => x.id === c.runBId);
+        ["vendor_name", "tax_id", "invoice_no", "invoice_date", "is_vat_included", "total_amount"].forEach(k => {
+          const p = forcedPick || c.picks[k] || "A";
+          if (p === "A") state.review.fields[k] = runA.data[k];
+          else if (p === "B") state.review.fields[k] = runB.data[k];
+          else state.review.fields[k] = c.customValues[k] ?? runB.data[k];
+        });
+        state.review.parseError = false;
+        state.review.scenario = "review_errors";
+        state.review.rightTab = "form";
+        addAuditEvent({
+          category: "compare",
+          event: "compare_resolved",
+          title: `ยืนยันผลเทียบข้ามรัน (${modeLabel})`,
+          docId: state.review.docId,
+          detail: `เทียบ ${runA.id} (${runA.provider}) กับ ${runB.id} (${runB.provider}) และส่งค่ากลับหน้า Review`
+        });
+        showToast(`นำผลลัพธ์ (${modeLabel}) เข้าหน้า Review เรียบร้อย`, "success");
+        navigate("review");
+      };
+
+      const btnPA = document.getElementById("btnPromoteA");
+      const btnPB = document.getElementById("btnPromoteB");
+      const btnApply = document.getElementById("btnApplyCompare");
+      if (btnPA) btnPA.onclick = () => applyResolution(`Promote ${c.runAId}`, "A");
+      if (btnPB) btnPB.onclick = () => applyResolution(`Promote ${c.runBId}`, "B");
+      if (btnApply) btnApply.onclick = () => applyResolution("Pick รายฟิลด์", null);
+    }
+
+    /* -------------------------------------------------------------------------
+       SCREEN 4: Document Type & Destination Builder
+       ------------------------------------------------------------------------- */
+    function renderDocTypesScreen() {
+      const isEmpty = state.docTypesState === "empty";
+      const admin = canAdmin();
+      const dt = state.docTypes.find(d => d.id === state.selectedDocTypeId) || state.docTypes[0];
+      const mapErrors = isEmpty ? [] : validateExcelMappings(dt);
+
+      return `
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">ประเภทเอกสาร & ปลายทางข้อมูล (Document Type Builder)</h1>
+            <p class="page-subtitle">กำหนด Field Schema, เวอร์ชัน และผูกปลายทาง Dynamic JSON DB หรือ Excel Template (.xlsx)</p>
+          </div>
+          ${admin && !isEmpty ? `<button class="btn btn-primary" id="btnNewDocType">+ สร้างประเภทเอกสารใหม่</button>` : ""}
+        </div>
+
+        <div class="proto-strip">
+          <span class="proto-strip-label">สลับ State ทดสอบ:</span>
+          <button class="chip-btn ${state.docTypesState === "normal" ? "active" : ""}" data-dtstate="normal">ปกติ (Map ถูกต้อง)</button>
+          <button class="chip-btn ${state.docTypesState === "conflict" ? "active" : ""}" data-dtstate="conflict">จำลอง Cell ชนกัน & ทับสูตร</button>
+          <button class="chip-btn ${isEmpty ? "active" : ""}" data-dtstate="empty">Empty State (ยังไม่มีประเภทเอกสาร)</button>
+        </div>
+
+        ${!admin ? `
+          <div class="alert alert-warning">
+            <span class="alert-icon">🔒</span>
+            <div>
+              <div class="alert-title">สิทธิ์อ่านอย่างเดียว (เฉพาะ Workspace Admin แก้ไขได้)</div>
+              <div>คุณกำลังใช้งานในบทบาท <strong>${ROLE_META[state.role].label}</strong> สามารถตรวจสอบ Schema และตำแหน่ง Excel Mapping ได้แต่ไม่สามารถแก้ไขได้</div>
+            </div>
+          </div>
+        ` : ""}
+
+        ${isEmpty ? `
+          <div class="empty-state">
+            <div class="empty-icon">🧩</div>
+            <h2 style="margin:0 0 6px;font-size:17px;">ยังไม่มีประเภทเอกสารใน Workspace นี้</h2>
+            <p style="margin:0 auto 16px;max-width:480px;color:var(--text-secondary);">เริ่มต้นด้วยการสร้างประเภทเอกสารแรก (เช่น ใบกำกับภาษี หรือ นามบัตร) กำหนดฟิลด์ที่ต้องการสกัด และเลือกปลายทาง เพื่อเปิดรับการอัปโหลด</p>
+            <button class="btn btn-primary" id="btnCreateFirstDt" ${!admin ? "disabled" : ""}>+ สร้างประเภทเอกสารแรก</button>
+          </div>
+        ` : `
+          <div class="grid-2" style="grid-template-columns: 270px minmax(0, 1fr); align-items: start;">
+            <!-- Left List -->
+            <section class="card">
+              <div class="card-header"><h2 class="card-title">ประเภทเอกสาร (${state.docTypes.length})</h2></div>
+              <div class="card-body stack" style="padding:10px;gap:6px;">
+                ${state.docTypes.map(item => `
+                  <button class="nav-item ${item.id === dt.id ? "active" : ""}" data-select-dt="${item.id}" style="flex-direction:column;align-items:flex-start;gap:4px;padding:10px;">
+                    <div class="row-between" style="width:100%;">
+                      <strong style="font-size:13px;">${escapeHtml(item.name)}</strong>
+                    </div>
+                    <div class="row" style="gap:5px;">
+                      <span class="badge badge-neutral">v${item.version}</span>
+                      <span class="badge ${item.status === "Active" ? "badge-green" : "badge-amber"}">${item.status}</span>
+                      <span style="font-size:11px;color:var(--text-muted);">${item.inUseCount} เอกสาร</span>
+                    </div>
+                  </button>
+                `).join("")}
+              </div>
+            </section>
+
+            <!-- Right Builder -->
+            <section class="stack">
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">${escapeHtml(dt.name)} <span class="badge badge-blue">Version v${dt.version}</span></h2>
+                    <p class="card-desc">การแก้ Schema จะสร้าง Version ใหม่โดยไม่กระทบเอกสารที่รันไปแล้ว (BR-04)</p>
+                  </div>
+                  <div class="row">
+                    ${dt.status === "Active" ? `
+                      <button class="btn btn-sm btn-danger-outline" id="btnArchiveDt" ${!admin ? "disabled" : ""} title="มีเอกสารใช้งาน ${dt.inUseCount} ชิ้น ห้ามลบ ให้ Archive แทน">Archive (ห้ามลบ)</button>
+                    ` : `<span class="badge badge-amber">Archived · ปิดรับงานใหม่</span>`}
+                  </div>
+                </div>
+                <div class="card-body stack">
+                  <div class="field-grid">
+                    <div class="field">
+                      <label>ชื่อประเภทเอกสาร (ห้ามซ้ำใน Workspace)</label>
+                      <input class="ctrl" id="dtName" value="${escapeHtml(dt.name)}" ${!admin || dt.status === "Archived" ? "disabled" : ""} />
+                    </div>
+                    <div class="field">
+                      <label>โหมดประมวลผลเริ่มต้น (BR-02)</label>
+                      <select class="ctrl" id="dtDefaultMode" ${!admin || dt.status === "Archived" ? "disabled" : ""}>
+                        <option value="OCR" ${dt.defaultMode === "OCR" ? "selected" : ""}>OCR (แนะนำสำหรับ Local CPU)</option>
+                        <option value="Vision" ${dt.defaultMode === "Vision" ? "selected" : ""}>Vision (ต้องใช้ Mock Foundry / Azure Foundry)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <!-- Field Schema -->
+                  <div>
+                    <div class="row-between" style="margin-bottom:8px;">
+                      <strong style="font-size:13.5px;">โครงสร้างฟิลด์ (Field Schema · BR-03)</strong>
+                      ${admin && dt.status === "Active" ? `<button class="btn btn-sm" id="btnAddSchemaField">+ เพิ่มฟิลด์</button>` : ""}
+                    </div>
+                    <div class="table-wrap" style="border:1px solid var(--border-subtle);border-radius:var(--radius-md);">
+                      <table class="tbl">
+                        <thead>
+                          <tr><th>field_key</th><th>ชื่อแสดงผล (Label)</th><th>ชนิดข้อมูล</th><th>Required</th>${admin && dt.status === "Active" ? `<th></th>` : ""}</tr>
+                        </thead>
+                        <tbody>
+                          ${dt.fields.map((f, idx) => `
+                            <tr>
+                              <td><input class="ctrl mono" style="height:30px;width:140px;" data-sf-idx="${idx}" data-sf-prop="key" value="${escapeHtml(f.key)}" ${!admin || dt.status === "Archived" ? "disabled" : ""} /></td>
+                              <td><input class="ctrl" style="height:30px;width:100%;" data-sf-idx="${idx}" data-sf-prop="label" value="${escapeHtml(f.label)}" ${!admin || dt.status === "Archived" ? "disabled" : ""} /></td>
+                              <td>
+                                <select class="ctrl mono" style="height:30px;" data-sf-idx="${idx}" data-sf-prop="type" ${!admin || dt.status === "Archived" ? "disabled" : ""}>
+                                  ${["string","number","date","boolean","line_items"].map(t => `<option value="${t}" ${f.type === t ? "selected" : ""}>${t}</option>`).join("")}
+                                </select>
+                              </td>
+                              <td><input type="checkbox" data-sf-idx="${idx}" data-sf-prop="required" ${f.required ? "checked" : ""} ${!admin || dt.status === "Archived" ? "disabled" : ""} /></td>
+                              ${admin && dt.status === "Active" ? `<td><button class="btn btn-sm btn-danger-outline" data-del-sf="${idx}">✕</button></td>` : ""}
+                            </tr>
+                          `).join("")}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Destinations & Excel Mapping -->
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">ปลายทางข้อมูล (Output Destinations · BR-05 ถึง BR-07)</h2>
+                    <p class="card-desc">เลือกได้อย่างน้อย 1 ปลายทาง หรือเปิดพร้อมกันทั้ง Dynamic JSON DB และ Excel Template</p>
+                  </div>
+                </div>
+                <div class="card-body stack">
+                  <div class="grid-2">
+                    <label class="provider-card ${dt.destDb ? "selected" : ""}" style="display:flex;gap:10px;align-items:flex-start;">
+                      <input type="checkbox" id="chkDestDb" ${dt.destDb ? "checked" : ""} ${!admin || dt.status === "Archived" ? "disabled" : ""} style="margin-top:3px;" />
+                      <div>
+                        <strong>Dynamic JSON DB (SQL Server)</strong>
+                        <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">บันทึกอัตโนมัติเมื่อเอกสารผ่านการ Approve ผูกเวอร์ชัน Schema และ Run ต้นทาง</div>
+                      </div>
+                    </label>
+                    <label class="provider-card ${dt.destExcel ? "selected" : ""}" style="display:flex;gap:10px;align-items:flex-start;">
+                      <input type="checkbox" id="chkDestExcel" ${dt.destExcel ? "checked" : ""} ${!admin || dt.status === "Archived" ? "disabled" : ""} style="margin-top:3px;" />
+                      <div>
+                        <strong>Excel Template (.xlsx <= 10 MB)</strong>
+                        <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">ส่งออก 1 เอกสารต่อ 1 ไฟล์ คงรูปแบบและสูตรเดิมในเทมเพลต</div>
+                      </div>
+                    </label>
+                  </div>
+
+                  ${dt.destExcel ? `
+                    <div class="row-between" style="padding:10px 12px;background:var(--bg-subtle);border-radius:var(--radius-md);border:1px solid var(--border-subtle);">
+                      <div>
+                        <div style="font-weight:700;font-size:13px;" class="mono">📊 ${dt.excelTemplate ? dt.excelTemplate.filename : "ยังไม่ได้อัปโหลดไฟล์ .xlsx"}</div>
+                        <div style="font-size:12px;color:var(--text-secondary);">ขนาด ${dt.excelTemplate ? dt.excelTemplate.sizeKb : 0} KB · Cell สูตรที่ล็อกห้ามเขียนทับ: <span class="mono" style="color:var(--danger);font-weight:700;">${dt.excelTemplate ? dt.excelTemplate.formulaCells.join(", ") : "-"}</span></div>
+                      </div>
+                      <button class="btn btn-sm" id="btnMockUploadXlsx" ${!admin || dt.status === "Archived" ? "disabled" : ""}>อัปโหลด .xlsx ใหม่</button>
+                    </div>
+
+                    ${mapErrors.length > 0 ? `
+                      <div class="alert alert-danger" style="margin-bottom:0;" role="alert">
+                        <span class="alert-icon">⛔</span>
+                        <div>
+                          <div class="alert-title">พบข้อผิดพลาดการ Map Excel (${mapErrors.length} รายการ) — ล็อกปุ่มบันทึก</div>
+                          <ul style="margin:4px 0 0 18px;padding:0;">
+                            ${mapErrors.map(e => `<li>${escapeHtml(e)}</li>`).join("")}
+                          </ul>
+                        </div>
+                      </div>
+                    ` : `
+                      <div class="alert alert-success" style="margin-bottom:0;">
+                        <span class="alert-icon">✓</span>
+                        <div>ตรวจสอบ Excel Mapping ผ่านทั้งหมด: ไม่มี Cell ชนกัน และไม่ทับ Cell สูตรเดิม</div>
+                      </div>
+                    `}
+
+                    <!-- Single-Cell Mapping -->
+                    <div>
+                      <div class="row-between" style="margin-bottom:6px;">
+                        <strong style="font-size:13px;">1. Single-Cell Mapping (เช่น B2, F2)</strong>
+                        ${admin && dt.status === "Active" ? `<button class="btn btn-sm" id="btnAddCellMap">+ เพิ่มการ Map</button>` : ""}
+                      </div>
+                      <div class="table-wrap" style="border:1px solid var(--border-subtle);border-radius:var(--radius-md);">
+                        <table class="tbl">
+                          <thead><tr><th>ฟิลด์จาก Schema</th><th>ตำแหน่ง Cell ปลายทาง</th>${admin && dt.status === "Active" ? `<th style="width:50px;"></th>` : ""}</tr></thead>
+                          <tbody>
+                            ${dt.singleCellMap.map((m, idx) => `
+                              <tr>
+                                <td>
+                                  <select class="ctrl mono" style="height:30px;" data-map-idx="${idx}" data-map-prop="fieldKey" ${!admin || dt.status === "Archived" ? "disabled" : ""}>
+                                    ${dt.fields.filter(f => f.type !== "line_items").map(f => `<option value="${f.key}" ${m.fieldKey === f.key ? "selected" : ""}>${f.key} (${escapeHtml(f.label)})</option>`).join("")}
+                                  </select>
+                                </td>
+                                <td>
+                                  <input class="ctrl mono" style="height:30px;width:120px;text-transform:uppercase;" data-map-idx="${idx}" data-map-prop="cell" value="${escapeHtml(m.cell)}" ${!admin || dt.status === "Archived" ? "disabled" : ""} />
+                                </td>
+                                ${admin && dt.status === "Active" ? `<td><button class="btn btn-sm btn-danger-outline" data-del-map="${idx}">✕</button></td>` : ""}
+                              </tr>
+                            `).join("")}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                    <!-- Row-Repeat Mapping -->
+                    ${dt.rowRepeatMap ? `
+                      <div style="padding:12px;border:1px solid var(--border-subtle);border-radius:var(--radius-md);background:#fafcff;">
+                        <strong style="font-size:13px;">2. Row-Repeat Mapping สำหรับรายการย่อย (<span class="mono">line_items[]</span>)</strong>
+                        <div class="field-grid" style="margin-top:8px;">
+                          <div class="field">
+                            <label>ช่วงแถวเริ่มต้น (Range เช่น A10:D10)</label>
+                            <input id="inpRowRange" class="ctrl mono" value="${escapeHtml(dt.rowRepeatMap.range)}" ${!admin || dt.status === "Archived" ? "disabled" : ""} />
+                          </div>
+                          <div class="field">
+                            <label>คอลัมน์ย่อยที่ผูก</label>
+                            <input id="inpRowCols" class="ctrl mono" value="${escapeHtml(dt.rowRepeatMap.columns)}" ${!admin || dt.status === "Archived" ? "disabled" : ""} />
+                          </div>
+                        </div>
+                      </div>
+                    ` : ""}
+                  ` : ""}
+
+                  <div class="row" style="justify-content:flex-end;">
+                    <button class="btn btn-primary" id="btnSaveDocType" ${(!admin || dt.status === "Archived" || mapErrors.length > 0) ? "disabled" : ""}>บันทึก Schema (สร้าง Version v${dt.version + 1})</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+        `}
+      `;
+    }
+
+    function bindDocTypesEvents() {
+      const dt = state.docTypes.find(d => d.id === state.selectedDocTypeId) || state.docTypes[0];
+
+      document.querySelectorAll("[data-dtstate]").forEach(b => {
+        b.onclick = () => {
+          const s = b.dataset.dtstate;
+          state.docTypesState = s;
+          if (s === "conflict") {
+            state.selectedDocTypeId = "dt-tax";
+            const tax = state.docTypes.find(d => d.id === "dt-tax");
+            tax.destExcel = true;
+            tax.singleCellMap = [
+              { fieldKey: "vendor_name", cell: "B2" },
+              { fieldKey: "tax_id", cell: "B2" }, // Collision!
+              { fieldKey: "invoice_no", cell: "F2" },
+              { fieldKey: "total_amount", cell: "D15" } // Formula overwrite!
+            ];
+          } else if (s === "normal") {
+            const tax = state.docTypes.find(d => d.id === "dt-tax");
+            tax.singleCellMap = [
+              { fieldKey: "vendor_name", cell: "B2" },
+              { fieldKey: "tax_id", cell: "B3" },
+              { fieldKey: "invoice_no", cell: "F2" },
+              { fieldKey: "invoice_date", cell: "F3" },
+              { fieldKey: "total_amount", cell: "F18" }
+            ];
+          }
+          render();
+        };
+      });
+
+      const btnFirst = document.getElementById("btnCreateFirstDt");
+      if (btnFirst) btnFirst.onclick = () => { state.docTypesState = "normal"; showToast("เปิดสร้างประเภทเอกสารแรกแล้ว", "success"); render(); };
+
+      const btnNew = document.getElementById("btnNewDocType");
+      if (btnNew) btnNew.onclick = () => {
+        const id = "dt-" + (state.docTypes.length + 1);
+        state.docTypes.unshift({
+          id, name: "เอกสารใหม่ #" + (state.docTypes.length + 1), version: 1, defaultMode: "OCR", status: "Active",
+          inUseCount: 0, destDb: true, destExcel: false, excelTemplate: null,
+          fields: [{ key: "doc_no", label: "เลขที่เอกสาร", type: "string", required: true }],
+          singleCellMap: [], rowRepeatMap: null
+        });
+        state.selectedDocTypeId = id;
+        showToast("สร้างประเภทเอกสารใหม่แล้ว", "success");
+        render();
+      };
+
+      document.querySelectorAll("[data-select-dt]").forEach(b => {
+        b.onclick = () => { state.selectedDocTypeId = b.dataset.selectDt; render(); };
+      });
+
+      const btnArch = document.getElementById("btnArchiveDt");
+      if (btnArch) btnArch.onclick = () => {
+        dt.status = "Archived";
+        showToast(`เปลี่ยน "${dt.name}" เป็น Archived แล้ว (เอกสารเดิมยังอยู่ครบ)`, "warning");
+        render();
+      };
+
+      const inpName = document.getElementById("dtName");
+      if (inpName) inpName.onchange = e => { dt.name = e.target.value; render(); };
+      const selMode = document.getElementById("dtDefaultMode");
+      if (selMode) selMode.onchange = e => { dt.defaultMode = e.target.value; render(); };
+
+      document.querySelectorAll("[data-sf-idx]").forEach(el => {
+        el.onchange = e => {
+          const f = dt.fields[Number(el.dataset.sfIdx)];
+          const prop = el.dataset.sfProp;
+          f[prop] = prop === "required" ? e.target.checked : e.target.value;
+          render();
+        };
+      });
+
+      const btnAddSf = document.getElementById("btnAddSchemaField");
+      if (btnAddSf) btnAddSf.onclick = () => {
+        dt.fields.push({ key: "field_" + (dt.fields.length + 1), label: "ฟิลด์ใหม่", type: "string", required: false });
+        render();
+      };
+      document.querySelectorAll("[data-del-sf]").forEach(b => {
+        b.onclick = () => { dt.fields.splice(Number(b.dataset.delSf), 1); render(); };
+      });
+
+      const chkDb = document.getElementById("chkDestDb");
+      const chkEx = document.getElementById("chkDestExcel");
+      if (chkDb) chkDb.onchange = e => { dt.destDb = e.target.checked; render(); };
+      if (chkEx) chkEx.onchange = e => {
+        dt.destExcel = e.target.checked;
+        if (dt.destExcel && !dt.excelTemplate) {
+          dt.excelTemplate = { filename: "template_v1.xlsx", sizeKb: 28, formulaCells: ["D15"] };
+        }
+        render();
+      };
+
+      const btnAddMap = document.getElementById("btnAddCellMap");
+      if (btnAddMap) btnAddMap.onclick = () => {
+        dt.singleCellMap.push({ fieldKey: dt.fields[0].key, cell: "B5" });
+        render();
+      };
+      document.querySelectorAll("[data-map-idx]").forEach(el => {
+        el.onchange = e => {
+          dt.singleCellMap[Number(el.dataset.mapIdx)][el.dataset.mapProp] = e.target.value;
+          render();
+        };
+      });
+      document.querySelectorAll("[data-del-map]").forEach(b => {
+        b.onclick = () => { dt.singleCellMap.splice(Number(b.dataset.delMap), 1); render(); };
+      });
+
+      const inpRange = document.getElementById("inpRowRange");
+      if (inpRange) inpRange.onchange = e => { dt.rowRepeatMap.range = e.target.value; render(); };
+
+      const btnMockXlsx = document.getElementById("btnMockUploadXlsx");
+      if (btnMockXlsx) btnMockXlsx.onclick = () => { showToast("อัปโหลดเทมเพลต tax_invoice_template_v3.xlsx และสแกน Cell สูตรสำเร็จ", "success"); };
+
+      const btnSave = document.getElementById("btnSaveDocType");
+      if (btnSave) btnSave.onclick = () => {
+        dt.version += 1;
+        state.docTypesState = "normal";
+        showToast(`บันทึก "${dt.name}" เป็น Version v${dt.version} เรียบร้อย`, "success");
+        render();
+      };
+    }
+
+    /* -------------------------------------------------------------------------
+       SCREEN 5: Workspace Provider Settings
+       ------------------------------------------------------------------------- */
+    function renderProvidersScreen() {
+      const p = state.provider;
+      const admin = canAdmin();
+      const visionBlocked = p.active === "local" && p.testMode === "Vision";
+
+      return `
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">ตั้งค่า Provider & โมเดลประจำ Workspace</h1>
+            <p class="page-subtitle">การเปลี่ยน Provider มีผลเฉพาะรันใหม่ ไม่กระทบข้อมูลหรือผลรันเก่าในระบบ (BR-08, BR-09)</p>
+          </div>
+          <span class="badge ${p.active === "local" ? "badge-blue" : "badge-violet"}">ใช้งานอยู่: ${p.active === "local" ? "Local CPU (Single-Queue)" : "Mock Foundry"}</span>
+        </div>
+
+        ${!admin ? `
+          <div class="alert alert-warning">
+            <span class="alert-icon">🔒</span>
+            <div>
+              <div class="alert-title">สิทธิ์อ่านอย่างเดียว (เฉพาะ Workspace Admin)</div>
+              <div>คุณกำลังใช้งานในบทบาท <strong>${ROLE_META[state.role].label}</strong> ไม่สามารถเปลี่ยน Provider หรือบันทึกการตั้งค่าได้</div>
+            </div>
+          </div>
+        ` : ""}
+
+        <div class="grid-2" style="margin-bottom:16px;">
+          <!-- Local CPU Card -->
+          <div class="provider-card ${p.active === "local" ? "selected" : ""} ${!admin ? "disabled-card" : ""}" data-select-provider="local">
+            <div class="row-between">
+              <div class="row">
+                <input type="radio" name="provRadio" ${p.active === "local" ? "checked" : ""} ${!admin ? "disabled" : ""} />
+                <strong style="font-size:15px;">Local CPU (2-Stage OCR)</strong>
+              </div>
+              <span class="badge badge-blue">OCR Only</span>
+            </div>
+            <p style="font-size:12.5px;color:var(--text-secondary);margin:8px 0 12px;">รันบนเครื่อง Local CPU (4C/8T, 16 GB RAM) ผ่าน Single-Queue FIFO เพื่อไม่ให้เครื่องค้างหรือ OOM</p>
+            <div class="stack" style="gap:6px;font-size:12.5px;padding:10px;background:var(--bg-subtle);border-radius:var(--radius-md);">
+              <div><strong>Stage 1 OCR:</strong> <span class="mono">openthaiocr 2.2.1</span> (OpenVINO, 4T · ~2.1s/หน้า)</div>
+              <div><strong>Stage 2 LLM:</strong> <span class="mono">qwen2.5:3b Q4_K_M</span> (ctx=4096, -np 1 · ~60-85s/หน้า)</div>
+              <div><strong>ขีดจำกัด:</strong> คิวเดี่ยว 1 งาน/ครั้ง · สูงสุด 5 หน้า/ไฟล์ · ไม่รองรับ Vision</div>
+            </div>
+          </div>
+
+          <!-- Mock Foundry Card -->
+          <div class="provider-card ${p.active === "mock" ? "selected" : ""} ${!admin ? "disabled-card" : ""}" data-select-provider="mock">
+            <div class="row-between">
+              <div class="row">
+                <input type="radio" name="provRadio" ${p.active === "mock" ? "checked" : ""} ${!admin ? "disabled" : ""} />
+                <strong style="font-size:15px;">Mock Foundry (Provider Interface)</strong>
+              </div>
+              <span class="badge badge-violet">OCR + Vision</span>
+            </div>
+            <p style="font-size:12.5px;color:var(--text-secondary);margin:8px 0 12px;">จำลอง Provider Interface กลาง พร้อมสลับเสียบ Azure AI Foundry / Microsoft Foundry จริงภายหลังโดยไม่แก้โค้ดธุรกิจ</p>
+            <div class="stack" style="gap:6px;font-size:12.5px;padding:10px;background:var(--bg-subtle);border-radius:var(--radius-md);">
+              <div><strong>Endpoint:</strong> <span class="mono">MockFoundryProvider (OpenAI-compatible)</span></div>
+              <div><strong>โหมดที่รองรับ:</strong> OCR และ Vision (ไม่ติดคิวเดียวกับ Local CPU)</div>
+              <div><strong>ความสามารถทดสอบ:</strong> จำลอง Latency และกรณี Error เพื่อทดสอบ Compare Mode B</div>
+            </div>
+          </div>
+        </div>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">การตั้งค่าโหมดและทดสอบการเชื่อมต่อ</h2>
+              <p class="card-desc">ตรวจสอบความพร้อมของ Endpoint และข้อจำกัดโหมดก่อนเปิดใช้งาน</p>
+            </div>
+          </div>
+          <div class="card-body stack">
+            <div class="field-grid">
+              <div class="field">
+                <label for="provModeTest">โหมดเริ่มต้นสำหรับ Workspace</label>
+                <select id="provModeTest" class="ctrl" ${!admin ? "disabled" : ""}>
+                  <option value="OCR" ${p.testMode === "OCR" ? "selected" : ""}>OCR (2-Stage Text -> JSON)</option>
+                  <option value="Vision" ${p.testMode === "Vision" ? "selected" : ""}>Vision (Image -> JSON โดยตรง)</option>
+                </select>
+              </div>
+              ${p.active === "mock" ? `
+                <div class="field">
+                  <label for="mockLatency">จำลองความหน่วง Mock Foundry (BR-10)</label>
+                  <select id="mockLatency" class="ctrl" ${!admin ? "disabled" : ""}>
+                    <option value="fast" ${p.mockLatency === "fast" ? "selected" : ""}>เร็ว (1.5 วินาที)</option>
+                    <option value="normal" ${p.mockLatency === "normal" ? "selected" : ""}>สมจริง (4.0 วินาที)</option>
+                  </select>
+                </div>
+              ` : `
+                <div class="field">
+                  <label>Endpoint ภายในเครื่อง</label>
+                  <input class="ctrl mono" value="OCR :8001/ocr | LLM :8080/v1" disabled />
+                </div>
+              `}
+            </div>
+
+            ${p.active === "mock" ? `
+              <label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
+                <input type="checkbox" id="chkMockErr" ${p.mockForceError ? "checked" : ""} ${!admin ? "disabled" : ""} />
+                <span>จำลอง Provider Error (ใช้ทดสอบสถานะ Failed / Retry)</span>
+              </label>
+            ` : ""}
+
+            ${visionBlocked ? `
+              <div class="alert alert-danger" style="margin-bottom:0;" role="alert">
+                <span class="alert-icon">⛔</span>
+                <div>
+                  <div class="alert-title">ไม่สามารถใช้โหมด Vision บน Local CPU ได้ (BR-09)</div>
+                  <div>Local CPU ใน MVP รองรับเฉพาะ 2-Stage OCR (<span class="mono">openthaiocr 2.2.1</span> + <span class="mono">qwen2.5:3b</span>) เท่านั้น กรุณาเปลี่ยนโหมดเป็น <strong>OCR</strong> หรือเลือก Provider เป็น <strong>Mock Foundry</strong> เพื่อใช้โหมด Vision</div>
+                </div>
+              </div>
+            ` : ""}
+
+            ${p.connectionStatus === "ok" ? `
+              <div class="alert alert-success" style="margin-bottom:0;">
+                <span class="alert-icon">✓</span>
+                <div>
+                  <div class="alert-title">ทดสอบการเชื่อมต่อสำเร็จ</div>
+                  <div class="mono" style="font-size:12px;">${escapeHtml(p.connectionDetails)}</div>
+                </div>
+              </div>
+            ` : p.connectionStatus === "error" ? `
+              <div class="alert alert-danger" style="margin-bottom:0;">
+                <span class="alert-icon">✕</span>
+                <div>
+                  <div class="alert-title">เชื่อมต่อไม่สำเร็จ (Mock Forced Error)</div>
+                  <div class="mono" style="font-size:12px;">HTTP 503 · จำลองสถานะ Endpoint ไม่พร้อมใช้งาน</div>
+                </div>
+              </div>
+            ` : ""}
+
+            <div class="row" style="justify-content:space-between;">
+              <button class="btn" id="btnTestConn" ${p.connectionStatus === "testing" ? "disabled" : ""}>
+                ${p.connectionStatus === "testing" ? "กำลังทดสอบการเชื่อมต่อ..." : "🔌 ทดสอบการเชื่อมต่อ"}
+              </button>
+              <button class="btn btn-primary" id="btnSaveProvider" ${(!admin || visionBlocked) ? "disabled" : ""}>บันทึกการตั้งค่า Provider</button>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function bindProvidersEvents() {
+      const p = state.provider;
+      if (canAdmin()) {
+        document.querySelectorAll("[data-select-provider]").forEach(card => {
+          card.onclick = () => {
+            p.active = card.dataset.selectProvider;
+            p.connectionStatus = "idle";
+            render();
+          };
+        });
+      }
+      const selMode = document.getElementById("provModeTest");
+      if (selMode) selMode.onchange = e => { p.testMode = e.target.value; render(); };
+
+      const selLat = document.getElementById("mockLatency");
+      if (selLat) selLat.onchange = e => { p.mockLatency = e.target.value; };
+      const chkErr = document.getElementById("chkMockErr");
+      if (chkErr) chkErr.onchange = e => { p.mockForceError = e.target.checked; p.connectionStatus = "idle"; render(); };
+
+      document.getElementById("btnTestConn").onclick = () => {
+        p.connectionStatus = "testing";
+        render();
+        setTimeout(() => {
+          if (p.active === "mock" && p.mockForceError) {
+            p.connectionStatus = "error";
+            showToast("ทดสอบการเชื่อมต่อไม่ผ่าน (Simulated Error)", "danger");
+          } else {
+            p.connectionStatus = "ok";
+            p.connectionDetails = p.active === "local"
+              ? "OpenThaiOCR :8001 -> 200 OK (18ms) | llama-server :8080 -> 200 OK (qwen2.5:3b Q4_K_M ready, RAM 3.4 GB)"
+              : "MockFoundryProvider -> 200 OK (Simulated latency " + (p.mockLatency === "fast" ? "1.5s" : "4.0s") + ", OCR + Vision enabled)";
+            showToast("เชื่อมต่อ Provider สำเร็จ", "success");
+          }
+          render();
+        }, 450);
+      };
+
+      const btnSave = document.getElementById("btnSaveProvider");
+      if (btnSave) btnSave.onclick = () => {
+        addAuditEvent({
+          category: "provider",
+          event: "provider_switched",
+          title: `เปลี่ยน Provider หลักเป็น ${p.active === "local" ? "Local CPU" : "Mock Foundry"}`,
+          docId: "-",
+          detail: `โหมดเริ่มต้น: ${p.testMode} (มีผลเฉพาะรันใหม่)`
+        });
+        showToast(`บันทึก Provider เป็น ${p.active === "local" ? "Local CPU" : "Mock Foundry"} แล้ว`, "success");
+        render();
+      };
+    }
+
+    /* -------------------------------------------------------------------------
+       SCREEN 6: History & Append-only Audit Timeline
+       ------------------------------------------------------------------------- */
+    function renderHistoryScreen() {
+      const q = state.historyQuery.trim().toLowerCase();
+      const filtered = state.auditEvents.filter(e => {
+        const matchCat = state.historyFilter === "all" || e.category === state.historyFilter;
+        const text = `${e.title} ${e.docId} ${e.actor} ${e.detail || ""} ${e.diff ? e.diff.field : ""}`.toLowerCase();
+        return matchCat && (!q || text.includes(q));
+      });
+
+      return `
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">ประวัติการทำงานและ Audit Timeline</h1>
+            <p class="page-subtitle">บันทึกทุกเหตุการณ์สำคัญแบบ Append-only ตรวจสอบย้อนหลังได้ทุกบทบาท (BR-17)</p>
+          </div>
+          <span class="badge badge-neutral">🔒 Append-only · ห้ามแก้ไขหรือลบย้อนหลัง</span>
+        </div>
+
+        <div class="row-between" style="margin-bottom:14px;">
+          <div class="tabs">
+            <button class="tab-btn ${state.historyTab === "audit" ? "active" : ""}" data-htab="audit">Audit Timeline (${state.auditEvents.length})</button>
+            <button class="tab-btn ${state.historyTab === "runs" ? "active" : ""}" data-htab="runs">ประวัติ Runs (${state.compare.runs.length})</button>
+            <button class="tab-btn ${state.historyTab === "exports" ? "active" : ""}" data-htab="exports">ประวัติ Save DB & Export Excel</button>
+          </div>
+          ${state.historyTab === "audit" ? `
+            <div class="row" style="gap:8px;">
+              <select id="histFilter" class="ctrl">
+                <option value="all" ${state.historyFilter === "all" ? "selected" : ""}>ทุกเหตุการณ์</option>
+                <option value="run" ${state.historyFilter === "run" ? "selected" : ""}>การรัน OCR/LLM</option>
+                <option value="edit" ${state.historyFilter === "edit" ? "selected" : ""}>การแก้ไขฟิลด์ (Diff)</option>
+                <option value="compare" ${state.historyFilter === "compare" ? "selected" : ""}>Compare Mode B</option>
+                <option value="export" ${state.historyFilter === "export" ? "selected" : ""}>Save DB / Export Excel</option>
+                <option value="provider" ${state.historyFilter === "provider" ? "selected" : ""}>เปลี่ยน Provider</option>
+              </select>
+              <input id="histSearch" class="ctrl" placeholder="ค้นหาเอกสาร, ฟิลด์, ผู้ทำ..." value="${escapeHtml(state.historyQuery)}" style="width:210px;" />
+            </div>
+          ` : ""}
+        </div>
+
+        ${state.historyTab === "audit" ? `
+          ${filtered.length === 0 ? `
+            <div class="empty-state">
+              <div class="empty-icon">🔍</div>
+              <div style="font-weight:700;">ไม่พบรายการที่ตรงกับตัวกรอง</div>
+              <button class="btn btn-sm" style="margin-top:10px;" id="btnResetHistFilter">ล้างตัวกรอง</button>
+            </div>
+          ` : `
+            <div class="timeline">
+              ${filtered.map(ev => {
+                const badgeCls = ev.category === "edit" ? "badge-amber"
+                  : ev.category === "export" ? "badge-green"
+                  : ev.category === "compare" ? "badge-violet"
+                  : ev.category === "provider" ? "badge-red" : "badge-blue";
+                return `
+                  <article class="timeline-item">
+                    <div>
+                      <div class="mono" style="font-weight:700;font-size:13px;">${ev.time}</div>
+                      <div class="mono" style="font-size:11.5px;color:var(--text-muted);">${ev.date} · ${ev.id}</div>
+                      <span class="badge ${badgeCls}" style="margin-top:6px;">${ev.event}</span>
+                    </div>
+                    <div>
+                      <div class="row-between">
+                        <strong style="font-size:14px;">${escapeHtml(ev.title)}</strong>
+                        <span style="font-size:12px;color:var(--text-secondary);">โดย <strong>${escapeHtml(ev.actor)}</strong> (${escapeHtml(ev.role)}) · เอกสาร <span class="mono">${escapeHtml(ev.docId)}</span></span>
+                      </div>
+                      ${ev.diff ? `
+                        <div style="margin-top:8px;padding:8px 10px;border-radius:var(--radius-sm);background:var(--bg-subtle);font-size:12.5px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+                          <span class="mono" style="font-weight:700;">${escapeHtml(ev.diff.field)}:</span>
+                          <del class="diff-chip-old">${escapeHtml(ev.diff.oldVal || "(ว่าง)")}</del>
+                          <span>→</span>
+                          <ins class="diff-chip-new" style="text-decoration:none;">${escapeHtml(ev.diff.newVal)}</ins>
+                        </div>
+                      ` : `
+                        <div style="margin-top:4px;font-size:13px;color:var(--text-secondary);">${escapeHtml(ev.detail || "")}</div>
+                      `}
+                    </div>
+                  </article>
+                `;
+              }).join("")}
+            </div>
+          `}
+        ` : state.historyTab === "runs" ? `
+          <section class="card">
+            <div class="table-wrap">
+              <table class="tbl">
+                <thead>
+                  <tr><th>Run ID</th><th>Provider & Model</th><th>โหมด</th><th>ระยะเวลา</th><th>สถานะ</th><th>เวลารัน</th><th style="text-align:right;">ดูผล</th></tr>
+                </thead>
+                <tbody>
+                  ${state.compare.runs.map(run => `
+                    <tr>
+                      <td class="mono" style="font-weight:700;">${run.id}</td>
+                      <td><strong>${escapeHtml(run.provider)}</strong><div class="mono" style="font-size:11.5px;color:var(--text-muted);">${escapeHtml(run.model)}</div></td>
+                      <td><span class="badge ${run.mode === "Vision" ? "badge-violet" : "badge-neutral"}">${run.mode}</span></td>
+                      <td class="mono">${run.duration}</td>
+                      <td><span class="badge ${run.status === "Parse Error" ? "badge-amber" : "badge-blue"}">${run.status}</span></td>
+                      <td class="mono" style="font-size:12px;">${run.timestamp}</td>
+                      <td style="text-align:right;"><button class="btn btn-sm" data-open-cmp-hist>เทียบใน Mode B</button></td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        ` : `
+          <section class="card">
+            <div class="table-wrap">
+              <table class="tbl">
+                <thead>
+                  <tr><th>เวลา</th><th>เอกสาร</th><th>เหตุการณ์</th><th>ผู้ดำเนินการ</th><th>รายละเอียด</th></tr>
+                </thead>
+                <tbody>
+                  ${state.auditEvents.filter(e => e.category === "export").map(e => `
+                    <tr>
+                      <td class="mono">${e.date} ${e.time}</td>
+                      <td class="mono" style="font-weight:600;">${e.docId}</td>
+                      <td><span class="badge badge-green">${e.event}</span></td>
+                      <td>${escapeHtml(e.actor)} (${escapeHtml(e.role)})</td>
+                      <td>${escapeHtml(e.detail)}</td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        `}
+      `;
+    }
+
+    function bindHistoryEvents() {
+      document.querySelectorAll("[data-htab]").forEach(b => {
+        b.onclick = () => { state.historyTab = b.dataset.htab; render(); };
+      });
+      const sel = document.getElementById("histFilter");
+      if (sel) sel.onchange = e => { state.historyFilter = e.target.value; render(); };
+      const inp = document.getElementById("histSearch");
+      if (inp) inp.oninput = e => { state.historyQuery = e.target.value; render(); document.getElementById("histSearch").focus(); };
+      const btnReset = document.getElementById("btnResetHistFilter");
+      if (btnReset) btnReset.onclick = () => { state.historyFilter = "all"; state.historyQuery = ""; render(); };
+      document.querySelectorAll("[data-open-cmp-hist]").forEach(b => { b.onclick = () => navigate("compare"); });
+    }
+
+    /* =========================================================================
+       Re-run Modal Logic
+       ========================================================================= */
+    function openRerunModal() {
+      const modal = document.getElementById("rerunModal");
+      document.getElementById("rerunProvider").value = state.provider.active;
+      document.getElementById("rerunMode").value = state.provider.active === "local" ? "OCR" : "Vision";
+      syncRerunGuard();
+      modal.classList.add("open");
+    }
+
+    function closeRerunModal() {
+      document.getElementById("rerunModal").classList.remove("open");
+    }
+
+    function syncRerunGuard() {
+      const prov = document.getElementById("rerunProvider").value;
+      const mode = document.getElementById("rerunMode").value;
+      const blocked = prov === "local" && mode === "Vision";
+      document.getElementById("rerunGuardAlert").style.display = blocked ? "flex" : "none";
+      document.getElementById("btnConfirmRerun").disabled = blocked;
+    }
+
+    /* =========================================================================
+       Global Shell Bindings & Keyboard Shortcuts
+       ========================================================================= */
+    document.getElementById("btnMenuToggle").onclick = () => {
+      document.getElementById("sidebar").classList.toggle("open");
+    };
+
+    document.getElementById("workspaceSelect").onchange = e => {
+      state.workspace = e.target.value;
+      showToast(`สลับ Workspace เป็น ${e.target.options[e.target.selectedIndex].text}`, "info");
+      render();
+    };
+
+    document.getElementById("roleSelect").onchange = e => {
+      state.role = e.target.value;
+      showToast(`สลับบทบาทเป็น ${ROLE_META[state.role].label} (${ROLE_META[state.role].user})`, "info");
+      render();
+    };
+
+    document.getElementById("pillProvider").onclick = () => navigate("providers");
+    document.getElementById("pillQueue").onclick = () => navigate("queue");
+
+    document.querySelectorAll(".nav-item[data-screen]").forEach(btn => {
+      btn.onclick = () => navigate(btn.dataset.screen);
+    });
+
+    document.getElementById("btnCloseRerun").onclick = closeRerunModal;
+    document.getElementById("btnCancelRerun").onclick = closeRerunModal;
+    document.getElementById("rerunProvider").onchange = syncRerunGuard;
+    document.getElementById("rerunMode").onchange = syncRerunGuard;
+    document.getElementById("btnConfirmRerun").onclick = () => {
+      const prov = document.getElementById("rerunProvider").value;
+      const mode = document.getElementById("rerunMode").value;
+      const nextNum = state.compare.runs.length + 1;
+      const newRunId = "RUN-00" + nextNum;
+      state.compare.runs.push({
+        id: newRunId,
+        label: `Run #${nextNum} · ${prov === "local" ? "Local CPU" : "Mock Foundry"} (${mode})`,
+        provider: prov === "local" ? "Local CPU" : "Mock Foundry",
+        model: prov === "local" ? "openthaiocr 2.2.1 + qwen2.5:3b" : "foundry-vision-mock-v1",
+        mode,
+        duration: prov === "local" ? "78.2 s" : "2.9 s",
+        status: "Needs Review",
+        timestamp: "2026-12-30 " + nowTimeStr(),
+        data: {
+          vendor_name: "บริษัท สยาม เทค โซลูชัน จำกัด",
+          tax_id: "0105561098421",
+          invoice_no: "INV-2026-0891",
+          invoice_date: "2026-12-28",
+          is_vat_included: true,
+          total_amount: "48150.00"
+        }
+      });
+      state.compare.emptyScenario = false;
+      state.compare.runBId = newRunId;
+      addAuditEvent({
+        category: "run",
+        event: "job_completed",
+        title: `สั่ง Re-run สำเร็จ (${newRunId})`,
+        docId: state.review.docId,
+        detail: `${prov === "local" ? "Local CPU" : "Mock Foundry"} · โหมด ${mode}`
+      });
+      closeRerunModal();
+      showToast(`สร้าง ${newRunId} เรียบร้อย พร้อมเทียบใน Compare Mode B`, "success");
+      render();
+    };
+
+    // Keyboard shortcuts on Review Screen
+    document.addEventListener("keydown", e => {
+      if (state.screen !== "review") return;
+      const tag = (document.activeElement || {}).tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+          e.preventDefault();
+          const b = document.getElementById("btnSaveDraft");
+          if (b && !b.disabled) b.click();
+        }
+        return;
+      }
+      if (e.key === "]") { const b = document.getElementById("btnNextPage"); if (b && !b.disabled) b.click(); }
+      if (e.key === "[") { const b = document.getElementById("btnPrevPage"); if (b && !b.disabled) b.click(); }
+      if (e.key === "+" || e.key === "=") { const b = document.getElementById("btnZoomIn"); if (b) b.click(); }
+      if (e.key === "-") { const b = document.getElementById("btnZoomOut"); if (b) b.click(); }
+      if (e.key === "0") { const b = document.getElementById("btnZoomReset"); if (b) b.click(); }
+    });
+
+    // Initial render
+    render();
+  </script>
+</body>
+</html>

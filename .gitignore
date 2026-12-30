@@ -1,0 +1,57 @@
+# Environment & Secrets (NEVER commit real secrets)
+.env
+.env.local
+.env.*.local
+!.env.example
+secrets.json
+*.pfx
+*.key
+*.pem
+
+# Local Runtime File Storage (Documents, Excel Templates, Export Artifacts)
+runtime-storage/
+infra/runtime/
+
+# Local AI Models & Portable Binaries
+models/
+*.gguf
+*.onnx
+*.bin
+llama-cpp/
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+appsettings.Development.json
+appsettings.Local.json
+TestResults/
+
+# Next.js / Node.js
+node_modules/
+.next/
+out/
+.turbo/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Python (OCR Worker)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# OS & Editor Noise
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json

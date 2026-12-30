@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>DocOcr.Api</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DocOcr.Application\DocOcr.Application.csproj" />
+    <ProjectReference Include="..\DocOcr.Infrastructure\DocOcr.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

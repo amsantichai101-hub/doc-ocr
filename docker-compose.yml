@@ -1,0 +1,167 @@
+name: doc-ocr
+
+services:
+  # ----------------------------------------------------------------------------
+  # Core Persistence: SQL Server 2022 (Default service; runs on `docker compose up -d`)
+  # Container cap = 2048m (required for SQLPAL >= 2000 MB startup floor)
+  # Internal SQL `max server memory` = 1536 MB (applied by `sqlserver-init`)
+  # ----------------------------------------------------------------------------
+  sqlserver:
+    image: ${MSSQL_IMAGE:-mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04}
+    container_name: doc-ocr-sqlserver
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MSSQL_PORT:-1433}:1433"
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "${MSSQL_PID:-Developer}"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env or shell environment}"
+      MSSQL_LCID: "1033"
+    mem_limit: ${MSSQL_CONTAINER_MEM_LIMIT:-2048m}
+    mem_reservation: ${MSSQL_CONTAINER_MEM_RESERVATION:-512m}
+    cpus: 2.0
+    volumes:
+      - doc_ocr_sqlserver_data:/var/opt/mssql
+      - ./infra/sqlserver/init-memory.sql:/docker-entrypoint-init/init-memory.sql:ro
+    healthcheck:
+      test:
+        - "CMD-SHELL"
+        - >-
+          if [ -x /opt/mssql-tools18/bin/sqlcmd ]; then
+            /opt/mssql-tools18/bin/sqlcmd -S 127.0.0.1,1433 -U sa -P "$$MSSQL_SA_PASSWORD" -C -Q "SET NOCOUNT ON; SELECT 1;" -b >/dev/null 2>&1;
+          else
+            /opt/mssql-tools/bin/sqlcmd -S 127.0.0.1,1433 -U sa -P "$$MSSQL_SA_PASSWORD" -Q "SET NOCOUNT ON; SELECT 1;" -b >/dev/null 2>&1;
+          fi
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 25s
+    networks:
+      - doc-ocr-net
+
+  # ----------------------------------------------------------------------------
+  # Idempotent One-Shot Initializer: sets max server memory = 1536 MB + DocOcrDb
+  # Reuses the same SQL Server image so no extra image download is needed.
+  # ----------------------------------------------------------------------------
+  sqlserver-init:
+    image: ${MSSQL_IMAGE:-mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04}
+    container_name: doc-ocr-sqlserver-init
+    restart: "no"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env or shell environment}"
+      MSSQL_DB_NAME: "${MSSQL_DB_NAME:-DocOcrDb}"
+      MSSQL_MAX_SERVER_MEMORY_MB: "${MSSQL_MAX_SERVER_MEMORY_MB:-1536}"
+    mem_limit: 256m
+    volumes:
+      - ./infra/sqlserver/init-memory.sql:/init/init-memory.sql:ro
+    entrypoint: ["/bin/bash", "-euo", "pipefail", "-c"]
+    command:
+      - >-
+        if [ -x /opt/mssql-tools18/bin/sqlcmd ]; then
+          /opt/mssql-tools18/bin/sqlcmd -S sqlserver,1433 -U sa -P "$$MSSQL_SA_PASSWORD" -C -b
+            -v DB_NAME="$$MSSQL_DB_NAME" MAX_MEM_MB="$$MSSQL_MAX_SERVER_MEMORY_MB"
+            -i /init/init-memory.sql;
+        else
+          /opt/mssql-tools/bin/sqlcmd -S sqlserver,1433 -U sa -P "$$MSSQL_SA_PASSWORD" -b
+            -v DB_NAME="$$MSSQL_DB_NAME" MAX_MEM_MB="$$MSSQL_MAX_SERVER_MEMORY_MB"
+            -i /init/init-memory.sql;
+        fi
+    networks:
+      - doc-ocr-net
+
+  # ----------------------------------------------------------------------------
+  # Phase 3 Dev Scaffold (Optional Profile): .NET 10 SDK Container
+  # Use when .NET 10 SDK is not installed on Windows host:
+  #   docker compose --profile dotnet-sdk up -d api-dev
+  # Reaches host AI workers via host.docker.internal:8001 and :8080/v1.
+  # Note: in-container API uses LOCAL_LLM_LIFECYCLE_MODE=External (cannot spawn
+  # Windows llama-server.exe directly from Linux container).
+  # ----------------------------------------------------------------------------
+  api-dev:
+    image: ${DOTNET_SDK_IMAGE:-mcr.microsoft.com/dotnet/sdk:10.0.405}
+    container_name: doc-ocr-api-dev
+    profiles: ["app", "dotnet-sdk"]
+    restart: "no"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:${API_PORT:-5000}:5000"
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Development"
+      ASPNETCORE_URLS: "http://0.0.0.0:5000"
+      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=${MSSQL_DB_NAME:-DocOcrDb};User Id=sa;Password=${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env or shell environment};TrustServerCertificate=True;Encrypt=Optional"
+      STORAGE_ROOT: "/data/runtime-storage"
+      CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS:-http://127.0.0.1:3000,http://localhost:3000}"
+      LOCAL_OCR_BASE_URL: "${LOCAL_OCR_DOCKER_BASE_URL:-http://host.docker.internal:8001}"
+      LOCAL_LLM_BASE_URL: "${LOCAL_LLM_DOCKER_BASE_URL:-http://host.docker.internal:8080/v1}"
+      LOCAL_LLM_MODEL: "${LOCAL_LLM_MODEL:-qwen2.5-3b-instruct-q4_k_m.gguf}"
+      LOCAL_LLM_LIFECYCLE_MODE: "${LOCAL_LLM_LIFECYCLE_MODE:-External}"
+      LOCAL_OCR_TIMEOUT_SECONDS_PER_PAGE: "${LOCAL_OCR_TIMEOUT_SECONDS_PER_PAGE:-30}"
+      LOCAL_LLM_TIMEOUT_SECONDS_PER_PAGE: "${LOCAL_LLM_TIMEOUT_SECONDS_PER_PAGE:-180}"
+      LOCAL_CPU_MAX_PAGES_PER_DOCUMENT: "${LOCAL_CPU_MAX_PAGES_PER_DOCUMENT:-5}"
+      DEFAULT_WORKSPACE_PROVIDER: "${DEFAULT_WORKSPACE_PROVIDER:-LOCAL_CPU}"
+      MOCK_FOUNDRY_DEFAULT_LATENCY_MS: "${MOCK_FOUNDRY_DEFAULT_LATENCY_MS:-1500}"
+      MOCK_FOUNDRY_DEFAULT_SCENARIO: "${MOCK_FOUNDRY_DEFAULT_SCENARIO:-SUCCESS}"
+      AZURE_FOUNDRY_ENDPOINT: "${AZURE_FOUNDRY_ENDPOINT:-}"
+      AZURE_FOUNDRY_API_VERSION: "${AZURE_FOUNDRY_API_VERSION:-2024-10-21}"
+      AZURE_FOUNDRY_OCR_DEPLOYMENT: "${AZURE_FOUNDRY_OCR_DEPLOYMENT:-}"
+      AZURE_FOUNDRY_VISION_DEPLOYMENT: "${AZURE_FOUNDRY_VISION_DEPLOYMENT:-}"
+      FOUNDRY_API_KEY_DEFAULT: "${FOUNDRY_API_KEY_DEFAULT:-}"
+    mem_limit: 512m
+    working_dir: /workspace
+    volumes:
+      - ./:/workspace
+      - ${STORAGE_ROOT:-./runtime-storage}:/data/runtime-storage
+      - doc_ocr_nuget_cache:/root/.nuget/packages
+    command:
+      - "/bin/sh"
+      - "-c"
+      - >-
+        dotnet watch run --project apps/api/src/DocOcr.Api/DocOcr.Api.csproj --urls http://0.0.0.0:5000
+    networks:
+      - doc-ocr-net
+
+  # ----------------------------------------------------------------------------
+  # Phase 3 Dev Scaffold (Optional Profile): Next.js Web UI Container
+  # Host already has Node.js 24.x (recommended for fast HMR); this container
+  # profile is an isolated fallback. Receives ZERO backend secrets.
+  # ----------------------------------------------------------------------------
+  web-dev:
+    image: ${NODE_IMAGE:-node:24-bookworm-slim}
+    container_name: doc-ocr-web-dev
+    profiles: ["app", "web"]
+    restart: "no"
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: "${NEXT_PUBLIC_API_BASE_URL:-http://127.0.0.1:5000/api/v1}"
+      NEXT_PUBLIC_API_MODE: "${NEXT_PUBLIC_API_MODE:-mock}"
+      NEXT_TELEMETRY_DISABLED: "1"
+    mem_limit: 512m
+    working_dir: /workspace/apps/web
+    volumes:
+      - ./:/workspace
+    command:
+      - "/bin/sh"
+      - "-c"
+      - >-
+        npm run dev -- --hostname 0.0.0.0 --port 3000
+    networks:
+      - doc-ocr-net
+
+volumes:
+  doc_ocr_sqlserver_data:
+    name: doc_ocr_sqlserver_data
+  doc_ocr_nuget_cache:
+    name: doc_ocr_nuget_cache
+
+networks:
+  doc-ocr-net:
+    name: doc-ocr-net
+    driver: bridge

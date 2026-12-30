@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DocOcr.Domain/DocOcr.Domain.csproj" />
+    <Project Path="src/DocOcr.Application/DocOcr.Application.csproj" />
+    <Project Path="src/DocOcr.Infrastructure/DocOcr.Infrastructure.csproj" />
+    <Project Path="src/DocOcr.Api/DocOcr.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DocOcr.Tests/DocOcr.Tests.csproj" />
+  </Folder>
+</Solution>

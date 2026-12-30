@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>DocOcr.Domain</RootNamespace>
+  </PropertyGroup>
+</Project>
